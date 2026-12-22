@@ -53,7 +53,7 @@ SUMMARY_HEADERS = ("项目", "值")
 TECHNICAL_HEADERS = ("#", "技术等级代码", "技术等级", "水平等级", "机型", "生效时间", "失效时间", "对应检查记录", "数据来源")
 OPERATION_HEADERS = ("类型", "运行资格代码", "运行资格", "水平等级", "机型", "生效时间", "失效时间", "备注")
 TRAINING_RECORD_HEADERS = ("选择", "培训科目", "培训机型", "培训课时", "培训地点", "经办人", "教员", "培训时间", "培训結束时间", "训练结果", "考试成绩", "上传")
-TRAINING_EXPERIENCE_HEADERS = ("全选", "序号", "训练日期", "训练机型", "训练科目", "类型", "检查单", "结论", "上传", "审批过程", "证书下载")
+TRAINING_EXPERIENCE_HEADERS = ("全选", "序号", "来源", "训练日期", "训练机型", "训练科目", "类型", "检查单", "结论", "上传", "审批过程", "证书下载")
 HEADER_FILL = PatternFill("solid", fgColor="1F4E78")
 HEADER_FONT = Font(color="FFFFFF", bold=True)
 

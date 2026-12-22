@@ -208,7 +208,7 @@ class PortalClientTests(unittest.TestCase):
                 FakeResponse(OPERATION_HTML),
                 FakeResponse(training_html(1, 2, 1)),
                 FakeResponse(training_html(1, 3, 1, [
-                    "全选", "序号", "训练日期", "训练机型", "训练科目", "类型", "检查单",
+                    "全选", "序号", "来源", "训练日期", "训练机型", "训练科目", "类型", "检查单",
                     "结论", "上传", "审批过程", "证书下载",
                 ]).replace("showTrainingRecordListDiv", "trainResultList")),
             ],

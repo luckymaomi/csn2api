@@ -14,7 +14,7 @@
 - 技术等级：`POST /newieb/basics/qualList`，表单字段 `staffNum`、`currentStr`，结果区域 `#qualList`。
 - 运行资格：`POST /newieb/basics/showSingleEmpOperQualListByempIdNew`，表单字段 `empid`、`currentStr`，返回当前及历史运行资格，结果区域 `#showSingleEmpOperQualList`。
 - 培训记录：`POST /newieb/basics/trainingRecordList`，表单字段 `page`、`staffId`、`fuzzyQuery=true`、`newMachineId`、`trainName`；每页最多 12 条，须从第 1 页遍历到末页，超过末页会重复末页，客户端不得继续请求。
-- 训练经历：`POST /newieb/basics/trainResultList`，表单字段 `staffNum`、`trainName`，一次返回全部训练记录，不读取历史记录。
+- 训练经历：`POST /newieb/basics/trainResultList`，表单字段 `staffNum`、`trainName`，一次返回全部训练记录，不读取历史记录。结果表头须与门户当前合同一致（含「序号」后的「来源」列）；表头变化按共享协议停止并更新，不静默兼容旧表头。
 
 公共请求头为 `Accept: text/html, */*; q=0.01`、门户首页 `Referer` 和 `X-Requested-With: XMLHttpRequest`；基础信息响应为 JSON。当前真实请求未观察到 CSRF、`__VIEWSTATE`、动态签名或 Authorization。
 

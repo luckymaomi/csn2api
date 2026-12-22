@@ -142,6 +142,45 @@ currentStr=<毫秒时间戳>
 
 运行资格存在 `rowspan` 和 `colspan`，必须展开为规则网格；单元格有 `title` 时优先读取完整值。每行展开后的宽度必须与表头一致，不能静默截断或错位。
 
+## 培训记录
+
+```text
+POST https://ieb.csair.com/newieb/basics/trainingRecordList
+Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+```
+
+Form：
+
+```text
+page=<页码，从 1 起>
+staffId=<六位员工号>
+fuzzyQuery=true
+newMachineId=
+trainName=
+```
+
+结果区域为 `#showTrainingRecordListDiv`。表头当前为：选择、培训科目、培训机型、培训课时、培训地点、经办人、教员、培训时间、培训結束时间、训练结果、考试成绩、上传。分页通过“共 N 条记录”和 `goPageTwo(...)` 遍历；客户端必须按当前响应消费页数，不写死总条数。
+
+## 训练经历
+
+```text
+POST https://ieb.csair.com/newieb/basics/trainResultList
+Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+```
+
+Form：
+
+```text
+staffNum=<六位员工号>
+trainName=
+```
+
+结果区域为 `#trainResultList` 或 `#empProfile_trainResultList`。一次返回全部训练经历，不分页，不读取历史记录。
+
+表头当前为（2026-12-22 实站复核）：全选、序号、来源、训练日期、训练机型、训练科目、类型、检查单、结论、上传、审批过程、证书下载。相对此前合同，在「序号」后新增「来源」列（样例值如「门户」）。共享协议 `TRAINING_EXPERIENCE_HEADERS` 与皇帝版导出须与该表头完全一致；表头变化时停止并更新合同，不得静默丢列或按旧列宽错位。
+
+本地导出 Excel 的「训练经历」sheet 在门户表头之外另附「来源页码」元数据列（本接口固定为 1），勿与门户业务列「来源」混淆。
+
 ## Headers 与页面依赖
 
 XHR 公共 Header：
