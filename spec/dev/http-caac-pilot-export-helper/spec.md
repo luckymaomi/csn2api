@@ -1,8 +1,10 @@
-# CAAC 飞行员信息导出开发规格
+# 菊芳飞行员信息导出开发规格
 
 ## 产品边界
 
-`http-caac-pilot-export-helper` 是独立本地 Python APP，只读访问 `fsop.caac.gov.cn` 人员管理接口。凭据只存在当前 Python 进程内存，结果写入 APP 本地 `results/<runId>/`。CAAC 会话与 IEB、OA、SOC 相互独立。
+`http-caac-pilot-export-helper` 是独立本地 Python APP，只读访问菊芳人员管理接口。凭据只存在当前 Python 进程内存，结果写入 APP 本地 `results/<runId>/`。菊芳会话与 IEB、OA、SOC 相互独立。
+
+命名：对外展示与操作文案统一写「菊芳」。口语「局方」、历史叫法「CAAC」、catalog 技术 id `caac-fsop`、协议包 `caac_protocol`、以及域名 `fsop.caac.gov.cn` 均指向同一入口；规格与代码路径保留技术标识便于对齐实现，页面与报错不写「系统」、尽量不写「CAAC／局方」。
 
 APP 与 API 文档共用 `caac_protocol`。该 core 统一维护 Cookie、列表表单、分页、姓名精确匹配、档案号消歧、会话失效、详情请求和 `pilotId` 归属；APP 只增加批量状态、检查点、Excel 和页面，API 文档只增加单次结构化展示。构建把同一 core 封装进独立 APP，不形成跨入口运行时依赖。
 
@@ -59,4 +61,4 @@ Excel 只有“飞行员信息”一个 Sheet。每完成一人，`ResultExporte
 
 ## 当前登录人
 
-当前已确认 CAAC 入口页和业务 JSON 没有稳定可归属的当前登录人字段。已验证会话在页面显示“未识别”。
+当前已确认菊芳入口页和业务 JSON 没有稳定可归属的当前登录人字段。已验证会话在页面显示“未识别”。

@@ -33,10 +33,10 @@ def _table_rows(rows: list[dict[str, Any]], columns: list[str]) -> list[dict[str
 
 def parse_pilot_list(payload: object, supplied: dict[str, object]) -> dict[str, object]:
     if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list):
-        raise ExecutionError("CAAC 列表响应结构异常")
+        raise ExecutionError("菊芳列表响应结构异常")
     rows = payload["rows"]
     if any(not isinstance(row, dict) for row in rows):
-        raise ExecutionError("CAAC 列表 rows 包含非对象记录")
+        raise ExecutionError("菊芳列表 rows 包含非对象记录")
     typed_rows = [row for row in rows if isinstance(row, dict)]
     columns = _dynamic_columns(typed_rows)
     return {
@@ -78,7 +78,7 @@ def _nested_table(key: str, value: object) -> dict[str, object]:
 
 def parse_pilot_detail(payload: object, lookup: dict[str, object]) -> dict[str, object]:
     if not isinstance(payload, dict):
-        raise ExecutionError("CAAC 详情响应结构异常")
+        raise ExecutionError("菊芳详情响应结构异常")
     scalar_fields = {
         str(key): _display(value) for key, value in payload.items()
         if not isinstance(value, (dict, list))

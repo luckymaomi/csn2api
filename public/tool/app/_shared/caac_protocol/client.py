@@ -63,7 +63,7 @@ def _json(response: requests.Response) -> Any:
     try:
         return response.json()
     except (ValueError, json.JSONDecodeError) as error:
-        raise CaacContractError("CAAC 接口未返回有效 JSON") from error
+        raise CaacContractError("菊芳接口未返回有效 JSON") from error
 
 
 def build_list_form(
@@ -79,14 +79,14 @@ def build_list_form(
 
 def parse_pilot_page(payload: Any) -> tuple[list[dict[str, Any]], int]:
     if not isinstance(payload, dict) or not isinstance(payload.get("rows"), list):
-        raise CaacContractError("CAAC 列表响应缺少 rows 数组")
+        raise CaacContractError("菊芳列表响应缺少 rows 数组")
     try:
         total = int(payload.get("total"))
     except (TypeError, ValueError) as error:
-        raise CaacContractError("CAAC 列表响应缺少有效 total") from error
+        raise CaacContractError("菊芳列表响应缺少有效 total") from error
     rows = [row for row in payload["rows"] if isinstance(row, dict)]
     if len(rows) != len(payload["rows"]):
-        raise CaacContractError("CAAC 列表 rows 包含非对象记录")
+        raise CaacContractError("菊芳列表 rows 包含非对象记录")
     return rows, total
 
 
@@ -124,11 +124,11 @@ class CaacProtocolClient:
                     allow_redirects=False,
                 )
             except requests.RequestException as error:
-                raise CaacProtocolError(f"CAAC 请求失败：{error.__class__.__name__}") from error
+                raise CaacProtocolError(f"菊芳请求失败：{error.__class__.__name__}") from error
         if response.status_code in {301, 302, 303, 307, 308} or _is_login_response(response):
-            raise CaacSessionExpired("CAAC 登录凭据已失效，请重新复制已登录请求")
+            raise CaacSessionExpired("菊芳登录凭据已失效，请重新复制已登录请求")
         if response.status_code != 200:
-            raise CaacProtocolError(f"CAAC HTTP 请求失败（状态 {response.status_code}）")
+            raise CaacProtocolError(f"菊芳 HTTP 请求失败（状态 {response.status_code}）")
         return response
 
     def load_credentials(self, source: str) -> tuple[dict[str, str], int]:
@@ -189,15 +189,15 @@ class CaacProtocolClient:
             rows, reported_total = fetch_page(page, page_size)
             total = reported_total if total is None else total
             if reported_total != total:
-                raise CaacContractError("CAAC 分页 total 在批次内发生变化")
+                raise CaacContractError("菊芳分页 total 在批次内发生变化")
             if not rows and len(records) < total:
-                raise CaacContractError("CAAC 分页提前返回空页")
+                raise CaacContractError("菊芳分页提前返回空页")
             for row in rows:
                 pilot_id = _text(row.get("pilotId"))
                 if not pilot_id:
-                    raise CaacContractError("CAAC 列表记录缺少 pilotId")
+                    raise CaacContractError("菊芳列表记录缺少 pilotId")
                 if pilot_id in seen:
-                    raise CaacContractError("CAAC 分页返回重复 pilotId")
+                    raise CaacContractError("菊芳分页返回重复 pilotId")
                 seen.add(pilot_id)
                 records.append(row)
             if len(records) >= total:
@@ -228,10 +228,10 @@ class CaacProtocolClient:
         if archive:
             matches = [row for row in matches if _archive_key(row.get("archiveNo")) == _archive_key(archive)]
         if not matches:
-            raise CaacContractError("CAAC 姓名查询没有返回精确匹配的飞行员")
+            raise CaacContractError("菊芳姓名查询没有返回精确匹配的飞行员")
         if len(matches) != 1:
             suffix = "，请填写档案号继续筛选" if not archive else ""
-            raise CaacContractError(f"CAAC 姓名查询精确匹配到 {len(matches)} 人{suffix}")
+            raise CaacContractError(f"菊芳姓名查询精确匹配到 {len(matches)} 人{suffix}")
         return matches[0], len(rows)
 
     def request_detail(self, pilot_id: str) -> tuple[requests.Response, dict[str, Any]]:
@@ -241,7 +241,7 @@ class CaacProtocolClient:
         response = self._post(DETAIL_PATH, {"pilotId": expected})
         payload = _json(response)
         if not isinstance(payload, dict) or _text(payload.get("pilotId")) != expected:
-            raise CaacContractError("CAAC 详情无法按 pilotId 归属")
+            raise CaacContractError("菊芳详情无法按 pilotId 归属")
         return response, payload
 
     def fetch_detail(self, pilot_id: str) -> dict[str, Any]:

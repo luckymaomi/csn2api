@@ -33,9 +33,9 @@
 
 在此粘贴 OA 待办 `POST /oai/work/box/query/waiting` 的完整 `Copy as cURL`。必须包含 `SESSION`，建议保留完整 User-Agent、Referer、Origin 和待办 JSON 模板。
 
-## CAAC
+## 菊芳
 
-在此粘贴 CAAC 人员列表已登录请求的完整 `Copy as cURL`，或包含 `yzzzm`、`JSESSIONID`、`home` 的 Cookie Header。
+在此粘贴菊芳人员列表已登录请求的完整 `Copy as cURL`，或包含 `yzzzm`、`JSESSIONID`、`home` 的 Cookie Header。段落标题也可写作「局方」或「CAAC」，与「菊芳」同义。
 
 ## SOC
 

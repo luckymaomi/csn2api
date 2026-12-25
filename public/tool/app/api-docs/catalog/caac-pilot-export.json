@@ -2,13 +2,13 @@
   "schemaVersion": 2,
   "id": "caac-pilot-export",
   "systemId": "caac-fsop",
-  "name": "CAAC 飞行员信息接口",
+  "name": "菊芳飞行员信息接口",
   "navigationGroup": "民航飞行标准监督管理",
   "description": "获取飞行员分页或筛选清单及每个人的详细信息。",
   "baseUrl": "https://fsop.caac.gov.cn",
   "navigationUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/pilotredirect",
   "cookies": [
-    { "name": "yzzzm", "required": true, "description": "CAAC 应用会话 Cookie" },
+    { "name": "yzzzm", "required": true, "description": "菊芳应用会话 Cookie" },
     { "name": "JSESSIONID", "required": true, "description": "Java Web 会话 Cookie" },
     { "name": "home", "required": true, "description": "门户桌面会话 Cookie" }
   ],
@@ -98,5 +98,5 @@
       "response": { "format": "Local workflow result", "statuses": [ { "code": 200, "description": "详情响应 pilotId 与列表唯一匹配行一致；顶层、数组和对象字段按当前响应动态展示" } ], "fields": [ { "name": "scalar fields", "type": "object", "description": "当前详情顶层标量字段" }, { "name": "nested fields", "type": "array", "description": "当前详情对象、资质树、教育、工作、检查和打印记录" } ] }
     }
   ],
-  "technicalNotes": [ "API 文档和本地工作台共用 CAAC protocol core；姓名列表、分页、会话失效、精确匹配和 pilotId 归属只有一套实现。", "本地工作台组合流程支持全量抓取和 Excel 名单抓取；名单按姓名精确匹配，可用档案号进一步唯一归属。", "Cookie 中 Bash $'...' 的 \\u0021、\\_ 转义由凭据解析器还原。", "当前已确认入口页和业务 JSON 未提供稳定的当前登录人字段。" ]
+  "technicalNotes": [ "展示名统一为菊芳；代码包与 catalog 技术标识仍为 caac_protocol / caac-fsop。API 文档和本地工作台共用同一 protocol core；姓名列表、分页、会话失效、精确匹配和 pilotId 归属只有一套实现。", "本地工作台组合流程支持全量抓取和 Excel 名单抓取；名单按姓名精确匹配，可用档案号进一步唯一归属。", "Cookie 中 Bash $'...' 的 \\u0021、\\_ 转义由凭据解析器还原。", "当前已确认入口页和业务 JSON 未提供稳定的当前登录人字段。" ]
 }

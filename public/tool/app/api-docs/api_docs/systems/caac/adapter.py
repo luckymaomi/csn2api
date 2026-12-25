@@ -20,7 +20,7 @@ from .presentation import parse_pilot_detail, parse_pilot_list
 
 
 class CaacAdapter:
-    """把共享 CAAC protocol core 暴露为 API 文档单次调试入口。"""
+    """把共享菊芳 protocol core（包名 caac_protocol）暴露为 API 文档单次调试入口。"""
 
     def __init__(
         self,
@@ -67,9 +67,14 @@ class CaacAdapter:
             "keepAlive": self.keepalive.status(bool(self.cookies)),
         }
 
+    def protocol_for_workbench(self, entry: str) -> CaacProtocolClient:
+        if entry != "http-caac-pilot-export-helper":
+            raise ExecutionError("菊芳工作台没有登记共享协议")
+        return self._core()
+
     def _core(self) -> CaacProtocolClient:
         if self.protocol is None or not self.cookies:
-            raise SessionExpiredError("请先载入有效 CAAC Cookie")
+            raise SessionExpiredError("请先载入有效菊芳 Cookie")
         return self.protocol
 
     def _call(self, operation: Callable[[], object]) -> object:
@@ -106,7 +111,7 @@ class CaacAdapter:
             )  # type: ignore[misc]
             data = parse_pilot_detail(payload, {"matchedListRows": 1, "scannedListRows": scanned})
         else:
-            raise ExecutionError("当前 CAAC 系统不支持该业务接口")
+            raise ExecutionError("当前菊芳入口不支持该业务接口")
         return {
             "endpointId": record.full_id, "method": record.endpoint["method"],
             "status": response.status_code, "reason": response.reason,

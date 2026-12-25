@@ -11,7 +11,7 @@ REQUIRED_COOKIE_NAMES = ("yzzzm", "JSESSIONID", "home")
 def _extract_cookie_text(source: str) -> str:
     text = normalize_credential_source(source).strip()
     if not text:
-        raise ValueError("请粘贴 CAAC 已登录请求的 cURL 或 Cookie Header")
+        raise ValueError("请粘贴菊芳已登录请求的 cURL 或 Cookie Header")
     for pattern in (
         r"(?is)(?:-H|--header)\s+['\"]cookie\s*:\s*(.*?)['\"]",
         r"(?is)(?:-b|--cookie)\s+\$?['\"](.*?)['\"]",
