@@ -125,7 +125,14 @@ describe("published documentation download", () => {
             expect(merged).toContain(`## Source: spec/user/${tool.entry}/manual.md`);
         }
         const sources = (await run("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "spec"], { cwd: resolveFromRoot() })).stdout.split("\0");
-        for (const source of sources.filter((file) => file.endsWith(".md"))) expect(merged).toContain(`## Source: ${source}`);
+        for (const source of sources.filter((file) => file.endsWith(".md"))) {
+            try {
+                await fs.access(resolveFromRoot(source));
+            } catch {
+                continue;
+            }
+            expect(merged).toContain(`## Source: ${source}`);
+        }
         const catalog = resolveFromRoot("public/tool/app/api-docs/catalog");
         const index = JSON.parse(await fs.readFile(path.join(catalog, "index.json"), "utf8"));
         for (const reference of index.modules) {

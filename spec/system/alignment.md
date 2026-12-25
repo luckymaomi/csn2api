@@ -8,17 +8,14 @@ APP 实现均位于 `public/tool/app/<entry>/`；下表模块名位于各 APP �
 
 | APP/能力 | 核对的输入、行为和结果 | 主要代码与测试证据 |
 | --- | --- | --- |
-| 技术资料-飞行经历时间查询 | 员工号必填、姓名可选、完整时间页、动态列、汇总唯一性、失败继续与逐人检查点 | `http_flight_history/`、`ieb_protocol/flight_history_contract.py`、`tests/python/test_flight_history.py` |
-| 锁班皇帝（新） | 动态类型、五列及可选时间、单次提交、冲突归属、可选通过后回查、即时 Excel | `http_lock_entry/`、`ieb_protocol/lock_*.py`、`tests/python/http_lock_entry_tests/` |
-| 统计应用-飞行经历查询（皇帝版） | 日期输入、范围筛选、单次逐人查询、结束时原版/去分钟版 | `http_flight_stats/`、`ieb_protocol/flight_stats*.py`、`tests/python/http_flight_stats_tests/` |
-| 航班明细查询（皇帝版） | 四列年月、时间轴及逐月明细、追加检查点、收口 Excel、分页结果 | `http_flight_detail/`、`ieb_protocol/flight_detail*.py`、`tests/python/http_flight_detail_tests/` |
-| 飞行人员信息查询（皇帝版） | 员工唯一归属、历史资格、培训分页、五类结果、Excel/JSON/报告 | `http_qualification_query/`、`ieb_protocol/personnel*.py`、`tests/python/http_qualification_query_tests/` |
-| 训练安排查询（HTTP版） | 动态类别、单类别/区域默认、周期去重、占位行剔除、通过率与完整导出 | `http_training_arrangement/`、`ieb_protocol/training_arrangement*.py`、`tests/python/http_training_arrangement_tests/` |
-| 运行资质人员名册 | 动态筛选、逐资格导出、人数核对、人员动态列与跨资格保留 | `http_qualification_roster/`、`ieb_protocol/roster*.py`、`qualification_roster.py`、`tests/python/http_qualification_roster_tests/` |
-| OA 已阅助手（HTTP版） | 完整 cURL、全量分页、公文筛选、任意正整数/全部、逐条一次提交 | `http_oa_read/`、`oa_protocol/`、`tests/python/http_oa_read_tests/` |
-| 资质监控（皇帝版） | 动态分类、原生 OOXML、JCY 特判、失败继续、全成功 ZIP | `http_qualification_monitor/`、`ieb_protocol/qualification_monitor*.py`、`tests/python/http_qualification_monitor_tests/` |
-| CAAC 飞行员信息导出 | 全量/名单、姓名与档案号唯一归属、动态字段、单 Sheet 检查点 | `caac_pilot_export/`、`caac_protocol/`、`tests/python/http_caac_pilot_export_tests/` |
-| SOC 随机置位批量助手 | Excel 行筛选、动态航班完整值、独立会话、逐条业务 message | `soc_positioning/`、`soc_protocol/`、`tests/python/soc_positioning_tests/` |
+| 飞行门户锁班 | 动态类型、五列及可选时间、单次提交、冲突归属、可选通过后回查、即时 Excel | `http_lock_entry/`、`ieb_protocol/lock_*.py`、`tests/python/http_lock_entry_tests/` |
+| 飞行门户经历起落查询 | 日期输入、范围筛选、单次逐人查询、结束时原版/去分钟版 | `http_flight_stats/`、`ieb_protocol/flight_stats*.py`、`tests/python/http_flight_stats_tests/` |
+| 飞行门户航班明细查询 | 四列年月、时间轴及逐月明细、追加检查点、收口 Excel、分页结果 | `http_flight_detail/`、`ieb_protocol/flight_detail*.py`、`tests/python/http_flight_detail_tests/` |
+| 飞行门户飞行人员信息查询 | 员工唯一归属、历史资格、培训分页、五类结果、Excel/JSON/报告 | `http_qualification_query/`、`ieb_protocol/personnel*.py`、`tests/python/http_qualification_query_tests/` |
+| 飞行门户训练安排查询 | 动态类别、单类别/区域默认、周期去重、占位行剔除、通过率与完整导出 | `http_training_arrangement/`、`ieb_protocol/training_arrangement*.py`、`tests/python/http_training_arrangement_tests/` |
+| OA已阅助手 | 完整 cURL、全量分页、公文筛选、任意正整数/全部、逐条一次提交 | `http_oa_read/`、`oa_protocol/`、`tests/python/http_oa_read_tests/` |
+| 菊芳飞行员信息导出 | 全量/名单、姓名与档案号唯一归属、动态字段、单 Sheet 检查点 | `caac_pilot_export/`、`caac_protocol/`、`tests/python/http_caac_pilot_export_tests/` |
+| SOC随机置位批量助手 | Excel 行筛选、动态航班完整值、独立会话、逐条业务 message | `soc_positioning/`、`soc_protocol/`、`tests/python/soc_positioning_tests/` |
 | API 文档 | catalog 规范化、同源 Markdown、执行器、会话与结构化响应 | `api-docs/`、`tests/tool/api-docs/`、`tests/python/api_docs_tests/` |
 | 万能查询 | 动态发现、默认参数、安全结果、普通/渐进执行 | `api-docs/universal_query/`、`tests/python/api_docs_tests/test_server.py` |
 | 局域网与独立分发 | 提示型接管、隔离会话、资源、全部子服务关闭与独立 ZIP | `csn2api_runtime/`、`tests/python/test_start_all.py`、`tests/python/test_http_workbench_assets.py`、`tests/smoke/lan-runtime-contract.test.ts` |

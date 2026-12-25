@@ -6,16 +6,15 @@
       "name": "飞行门户 IEB",
       "shortName": "IEB",
       "navigationUrl": "https://ieb.csair.com/index/index",
-      "credentialRequestUrl": "https://ieb.csair.com/newieb/flytime/showFlytimeManyQuery",
+      "credentialRequestUrl": "https://ieb.csair.com/newieb/nonproductionTask/showLockListPage",
       "credentialInputLabel": "IEB Cookie Header 或 Copy as cURL",
-      "credentialPlaceholder": "粘贴 IEB 已登录请求的完整 Copy as cURL 或 Cookie Header",
+      "credentialPlaceholder": "粘贴 showLockListPage 请求的完整 Copy as cURL 或 Cookie Header",
       "credentialSteps": [
-        "打开飞行门户 IEB 网址并完成登录。",
-        "打开 F12 Network，刷新页面或执行任意已登录业务操作。",
-        "选择一条 ieb.csair.com 的已登录请求，右键 Copy > Copy as cURL。",
-        "把完整 cURL 粘贴到 Cookie 管理并点击验证。"
+        "打开飞行门户 IEB 并登录。",
+        "F12 Network 勾选 Fetch/XHR，再点「非生产任务锁班查询」。",
+        "找到 showLockListPage，Copy as cURL 后粘贴验证。"
       ],
-      "credentialNote": "JSESSIONID 与 iebJSid 均为 HttpOnly，普通 document.cookie 无法完整读取；也可粘贴包含这两个字段的 Cookie Header。",
+      "credentialNote": "",
       "session": {
         "validationRequestRef": "flight-stats.query-page",
         "identityRequestRef": "flight-stats.identity-page",
@@ -29,14 +28,13 @@
       "navigationUrl": "https://work.csair.com/oaw/work/my-dealt-with/schedule-list?sourceType=wait",
       "credentialRequestUrl": "https://work.csair.com/oai/work/box/query/waiting",
       "credentialInputLabel": "OA Copy as cURL 或 Cookie Header",
-      "credentialPlaceholder": "优先粘贴 OA 待办 query/waiting 请求的完整 Copy as cURL",
+      "credentialPlaceholder": "优先粘贴 waiting 请求的完整 Copy as cURL",
       "credentialSteps": [
-        "打开 OA 待办网址并完成登录，确认待办列表已经显示。",
-        "打开 F12 Network，筛选 query/waiting 后刷新待办列表。",
-        "选择 POST /oai/work/box/query/waiting，右键 Copy > Copy as cURL。",
-        "把完整 cURL 粘贴到 Cookie 管理并点击验证。"
+        "打开 OA 待办页并登录。",
+        "F12 Network 里找到 waiting 请求，Copy as cURL。",
+        "粘贴后点验证。"
       ],
-      "credentialNote": "OA 优先使用 waiting 请求的完整 cURL，以同时取得当前 Cookie、浏览器 User-Agent 和待办 JSON 模板；本地执行器只解析文本，不执行 cURL。",
+      "credentialNote": "",
       "session": {
         "validationRequestRef": "oa-read.user-info",
         "identityRequestRef": "oa-read.user-info",
@@ -50,14 +48,13 @@
       "navigationUrl": "https://soc.csair.com/opws-web/pages/public/soc.jsp?f=2&s=11&t=1",
       "credentialRequestUrl": "https://soc.csair.com/opws-web/pages/aircrew/querypages/KkTvlApply-saveByKkTvlApplyData.jsp",
       "credentialInputLabel": "SOC Cookie Header 或 Copy as cURL",
-      "credentialPlaceholder": "粘贴 SOC 随机置位页面已登录请求的完整 Copy as cURL 或 Cookie Header",
+      "credentialPlaceholder": "粘贴 SOC 已登录请求的完整 Copy as cURL 或 Cookie Header",
       "credentialSteps": [
-        "打开 SOC 运行信息网并进入随机置位申请页面。",
-        "打开 F12 Network，刷新随机置位页面或加载动态航班。",
-        "选择一条 soc.csair.com 的已登录请求，右键 Copy > Copy as cURL。",
-        "把完整 cURL 粘贴到 Cookie 管理并点击验证。"
+        "打开 SOC 并进入随机置位页。",
+        "F12 Network 里任选一条已登录请求，Copy as cURL。",
+        "粘贴后点验证。"
       ],
-      "credentialNote": "SOC 会话与 IEB、OA 完全独立；至少需要当前有效的 JSESSIONID，建议粘贴完整 Cookie Header。验证会额外只读读取外层页欢迎语并显示当前登录姓名。",
+      "credentialNote": "",
       "session": {
         "validationRequestRef": "soc-positioning.entry-page",
         "identityRequestRef": "soc-positioning.navigation-page",
@@ -66,14 +63,18 @@
     },
     {
       "id": "caac-fsop",
-      "name": "CAAC 飞行标准监督管理系统",
-      "shortName": "CAAC",
+      "name": "菊芳",
+      "shortName": "菊芳",
       "navigationUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/pilotredirect",
-      "credentialRequestUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/queryPilotByParamForPage",
-      "credentialInputLabel": "CAAC Cookie Header 或 Copy as cURL",
-      "credentialPlaceholder": "粘贴 fsop.caac.gov.cn 已登录请求的完整 Copy as cURL 或 Cookie Header",
-      "credentialSteps": [ "打开 CAAC 飞行标准监督管理系统并进入人员管理页面。", "打开 F12 Network，刷新人员列表。", "选择已登录的 fsop.caac.gov.cn 请求，右键 Copy > Copy as cURL。", "把完整 cURL 粘贴到本地工作台并点击验证。" ],
-      "credentialNote": "至少需要 yzzzm、JSESSIONID、home；Bash cURL 的 Unicode/下划线转义由本地解析器还原。当前目录未确认稳定的当前登录人字段。",
+      "credentialRequestUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/findAllRole",
+      "credentialInputLabel": "菊芳 Cookie Header 或 Copy as cURL",
+      "credentialPlaceholder": "粘贴 findAllRole 请求的完整 Copy as cURL 或 Cookie Header",
+      "credentialSteps": [
+        "打开菊芳并登录。",
+        "F12 Network 勾选 Fetch/XHR，找到 findAllRole。",
+        "Copy as cURL 后粘贴验证。"
+      ],
+      "credentialNote": "",
       "session": { "validationRequestRef": "caac-pilot-export.pilot-list-session", "identityRequestRef": "caac-pilot-export.pilot-list-session", "keepAliveRequestRef": "caac-pilot-export.pilot-list-session" }
     }
   ],
@@ -109,22 +110,10 @@
       "source": "./training-arrangement.json"
     },
     {
-      "id": "qualification-roster",
-      "name": "运行资质人员名册接口",
-      "description": "技术资料组合筛选、动态运行资格和普通人员导出；多资格合并属于本地工作流",
-      "source": "./qualification-roster.json"
-    },
-    {
       "id": "oa-read",
       "name": "OA 公文已阅接口",
       "description": "全量待办数量与按任意正整数逐条执行公文已阅的组合工作流",
       "source": "./oa-read.json"
-    },
-    {
-      "id": "qualification-monitor",
-      "name": "资质监控按资质查询接口",
-      "description": "三类资质的 29 个独立分页查询入口和门户原生导出事实",
-      "source": "./qualification-monitor.json"
     },
     {
       "id": "soc-positioning",
@@ -134,7 +123,7 @@
     },
     {
       "id": "caac-pilot-export",
-      "name": "CAAC 飞行员信息接口",
+      "name": "菊芳飞行员信息接口",
       "description": "飞行员动态分页列表，以及按姓名唯一定位后读取详情的只读正向链路",
       "source": "./caac-pilot-export.json"
     }

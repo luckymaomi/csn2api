@@ -18,19 +18,23 @@
 
 ## 提示型使用状态
 
-所有客户端共享同一套子服务、任务状态和结果，但每个子服务拥有独立 Cookie、Session 和业务状态；网关不按 IP 隔离或拦截页面与 API。第一位进入运行入口的客户端 IP 取得提示型全局租约，同一 IP 可以跨工具使用；其他 IP 仍可访问和操作，并在注入状态条中看到当前使用者 IP 和“接管使用”。状态接口不得包含使用者业务身份、Cookie、结果、日志或下载内容。
+所有客户端共享同一套子服务、任务状态和结果。同一业务系统的 API 文档与工作台共用 `start_all.py` 进程内的系统 adapter、protocol Session 和保活状态。网关不按 IP 隔离或拦截页面与 API。第一位进入运行入口的客户端 IP 取得提示型全局租约，同一 IP 可以跨工具使用；其他 IP 仍可访问和操作，并在注入状态条中看到当前使用者 IP 和“接管使用”。状态接口不得包含使用者业务身份、Cookie、结果、日志或下载内容。
 
 owner 页面每 15 秒发送心跳。默认连续 3 分钟无活动且所有子服务均无任务运行时，下一位进入运行入口的访问者自动成为 owner；任务运行期间不因普通空闲超时换人。其他 IP 可以显式接管，接管只改变提示中的 owner，不停止正在运行的任务。显式“结束使用”只允许当前 owner 在无任务运行时执行，成功后返回工具首页。自动换人、接管和结束使用均不重启子服务，不清空 Cookie、任务状态或结果。
 
 ## Cookie 管理
 
-API 文档只管理 API 文档进程内各系统的 Cookie；直接粘贴验证、JSON/TXT 导入和导出复用 API 文档自身的 `/api/session` 与 `/api/credentials` 合同。统一网关不解析、保存或分发 Cookie。
+`start_all.py` 创建一个进程内共享会话运行时。`/session-manager/` 页面按系统录入、验证、清除、复制、粘贴和导入/导出 Cookie。凭据及协议 Session 只保存在该进程内存。各工作台顶栏显示所属系统登录状态，页面中的本地凭据面板在统一入口隐藏。
 
-局域网工作台保留自己的 Cookie 输入、验证和复制控件，通过对应工作台的 `/api/session/verify` 在本进程内验证和保存凭据。不同工作台、API 文档和独立 APP 不共享 Cookie、Session 或 keepalive；同一份 Cookie 如需用于多个应用，必须在各应用分别显式验证。
+同一系统的 API 文档和全部已登记工作台绑定到该系统的同一个 protocol adapter 和协议 Session。API 文档及工作台不接受本地凭据写入请求，统一网关拦截旧验证、加载、清除路由。工作台不运行独立保活线程。adapter 执行系统唯一的只读保活请求，状态和倒计时由首页左侧统一会话展示。不同 systemId 的 Cookie、Session 和保活状态互相隔离。
+
+共享会话替换或清除与对应系统任务互斥。系统任务运行时，管理页操作返回冲突并保留当前会话。会话失效由共享 adapter 清除，所有入口后续状态请求显示未验证。
+
+统一 API `/__runtime__/credentials` 仅用于会话管理页的显式导入/导出；普通状态响应脱敏。API 文档和万能查询读取共享 executor 的同一脱敏状态。服务退出后内存凭据消失。
 
 ## 生命周期
 
-共享运行时按职责拆分：`application.py` 发现并创建单 APP server，`single_app.py` 管理独立入口，`supervisor.py` 管理全部子服务与 busy 状态，`lease.py` 管理租约，`gateway.py` 负责静态/前缀代理和运行时 API，`lan_assets.py` 提供注入状态条。业务 manager、Cookie 规则、请求契约和 Excel 不进入共享运行时。
+共享运行时按职责拆分：`application.py` 发现并创建单 APP server，`single_app.py` 管理独立入口，`supervisor.py` 管理全部子服务与 busy 状态，`shared_sessions.py` 管理共享凭据生命周期及入口绑定，`lease.py` 管理租约，`gateway.py` 负责静态/前缀代理和运行时 API，`lan_assets.py` 提供注入状态条。系统 Cookie 规则、请求契约和 Excel 仍由各自协议 adapter、protocol core 与业务模块负责。
 
 任一子服务启动失败时回滚已经启动的服务；网关绑定失败、Ctrl+C、显式关闭或异常收口时关闭全部 manager/executor、HTTP server 和线程。构建、测试和 agent 临时验证不得遗留监听端口。
 

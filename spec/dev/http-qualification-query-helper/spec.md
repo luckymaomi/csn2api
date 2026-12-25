@@ -1,8 +1,8 @@
-# 飞行人员信息查询（皇帝版）开发规格
+# 飞行门户飞行人员信息查询开发规格
 
 ## 产品边界
 
-`http-qualification-query-helper` 是 IEB 飞行人员信息只读查询 APP，入口名称为“飞行人员信息查询（皇帝版）”。它不修改门户数据；用户自行提供已登录门户的 Cookie Header 或 Copy as cURL。APP 使用单个 `requests.Session` 按人员顺序逐条查询，不启动 Playwright，服务只监听 `127.0.0.1`。
+`http-qualification-query-helper` 是 IEB 飞行人员信息只读查询 APP，入口名称为“飞行门户飞行人员信息查询”。它不修改门户数据；用户自行提供已登录门户的 Cookie Header 或 Copy as cURL。APP 使用单个 `requests.Session` 按人员顺序逐条查询，不启动 Playwright，服务只监听 `127.0.0.1`。
 
 ## 已验证 HTTP 契约
 

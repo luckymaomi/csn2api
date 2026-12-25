@@ -1,23 +1,8 @@
-# 飞行人员信息查询（皇帝版）用户手册
+# 飞行门户飞行人员信息查询用户手册
 
-## 启动
+## 统一入口与登录
 
-下载独立应用并解压，在应用目录运行：
-
-```powershell
-pip install -r requirements.txt
-python start.py
-```
-
-程序只在本机 `127.0.0.1` 打开工作台，不启动 Playwright 或门户浏览器。查询按输入顺序逐人执行。
-
-## 验证 Cookie
-
-验证成功后，凭据区会显示该 Session 对应的“员工号 · 姓名”。身份只保存在当前页面和后端进程内存，会话失效时与 Cookie 同步清除。
-
-先在 Chrome 或 Edge 正常登录飞行门户，按 `F12` 打开 `Network`，右键已登录请求选择 `Copy`、`Copy as cURL`，把完整内容粘贴到工作台，点击“验证 Cookie”。也可以直接粘贴 Cookie Header。
-
-验证成功后输入框会清空，当前页凭据面板显示规范化 Cookie 并提供“复制凭据”。Cookie 只保存在本地 Python 进程内存；刷新页面不会清除已验证 Session，但页面不会自动重新展示明文 Cookie。服务关闭、主动清除或门户 Session 失效后需要重新导入或粘贴验证。
+从 `start_all.py` 打开的首页进入本工作台。先在首页左侧统一会话中选择飞行门户并验证登录，再返回工作台。页面显示当前登录人和共享会话状态。查询按输入顺序逐人执行。
 
 ## 输入与查询
 
@@ -48,4 +33,4 @@ Excel 模板请在纯前端工具详情页点击“下载 Excel 模板”获取�
 
 ## Agent 接口
 
-Agent 可调用 `POST /api/start` 一次完成 Cookie 验证、数据检查和查询。Excel 使用 `excelName` 与 `excelBase64`，粘贴输入使用 `pastedText`；通过 `GET /api/status` 轮询，通过 download 接口获取 Excel、JSON 和文本报告。
+Agent 先在首页左侧统一会话验证飞行门户，再调用 `POST /api/start` 开始数据检查和查询。Excel 使用 `excelName` 与 `excelBase64`，粘贴输入使用 `pastedText`；通过 `GET /api/status` 轮询，通过 download 接口获取 Excel、JSON 和文本报告。

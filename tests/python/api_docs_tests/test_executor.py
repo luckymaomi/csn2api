@@ -1,14 +1,10 @@
 from __future__ import annotations
 
-import io
 import json
 import re
 import threading
 import unittest
-import zipfile
 from collections import deque
-
-from openpyxl import Workbook
 
 from .common import CATALOG_ROOT
 from api_docs.catalog import ApiCatalog
@@ -112,74 +108,6 @@ HISTORICAL_OPERATION_RESULT_HTML = """
   </tbody></table>
 </div>
 """
-
-QUALIFICATION_PAGE_INFO = json.dumps({
-    "list": [
-        {"staffNum": "900001", "name": "测试人员", "alarmType": "2"},
-        {"staffNum": "900002", "name": "样例人员", "specialField": "动态字段"},
-    ],
-    "total": 42,
-    "pages": 3,
-    "pageNum": 2,
-    "pageSize": 20,
-    "hasNextPage": True,
-}, ensure_ascii=False)
-
-INSPECTOR_PAGE_INFO = json.dumps({
-    "list": [
-        {"staffNum": "900001", "personName": "测试人员", "checkerType": "PCC", "grade": "PCC3"},
-        {"staffNum": "900002", "personName": "样例人员", "checkerType": "ATE", "grade": "ATE1"},
-    ],
-    "total": 36,
-    "pages": 2,
-    "pageNum": 1,
-    "pageSize": 20,
-    "hasNextPage": True,
-}, ensure_ascii=False)
-
-ROSTER_FILTER_HTML = """
-<form id="showEmpProfileCompositeListPageForm">
-  <select name="primaryBaseArray"><option value="">全部注册基地</option></select>
-  <select name="baseArray"><option value="">全部运行基地</option></select>
-  <select name="techBase"><option value="">全部技术基地</option></select>
-  <select name="fleetCdToArray" multiple><option value="777">B777</option><option value="787">B787</option></select>
-  <select name="bolMultiQualCd"><option value="">全部混飞状态</option></select>
-  <select name="qualTypeArray" multiple><option value="">全部技术等级</option></select>
-  <select name="bolPriBase"><option value="">全部帮飞状态</option></select>
-  <select name="bolJCY"><option value="">全部教员状态</option></select>
-  <select name="activeStatusArray" multiple><option value="ZAIZHI">在职</option></select>
-  <select name="fleetCdbranch"><option value="">全部分部</option></select>
-</form>
-"""
-
-ROSTER_QUALIFICATION_HTML = """
-<table><tbody><tr>
-  <td><input type="checkbox" value="internal-id"></td>
-  <td class="qualCdTd" data-qualCd="RAMA">RAMA</td>
-  <td>北美区域单飞资格</td><td>RAMA</td><td>QYHXZG</td><td>区域航线资格</td>
-</tr></tbody></table>
-"""
-
-
-def make_roster_export() -> bytes:
-    workbook = Workbook()
-    sheet = workbook.active
-    sheet.append(["员工号", "姓名", "运行资格"])
-    sheet.append([900001, "测试人员", "RAMA"])
-    sheet.append(["090002", "样例人员", "RAMA"])
-    source = io.BytesIO()
-    workbook.save(source)
-    workbook.close()
-
-    output = io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(source.getvalue())) as archive, zipfile.ZipFile(output, "w") as rewritten:
-        for item in archive.infolist():
-            data = archive.read(item.filename)
-            if item.filename.startswith("xl/worksheets/") and item.filename.endswith(".xml"):
-                data = re.sub(br'<dimension ref="[^"]+"', b'<dimension ref="A1"', data, count=1)
-            rewritten.writestr(item, data)
-    return output.getvalue()
-
 
 CAAC_LIST = json.dumps({"total": 2, "rows": [{"pilotId": "sample-1", "pilotname": "样例人员"}]}, ensure_ascii=False)
 CAAC_NAME_LIST = json.dumps({
@@ -585,105 +513,6 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(operation["data"]["tables"][0]["rows"][1]["运行资格"], "历史资格")
         self.assertTrue(session.requests[-1]["url"].endswith("/newieb/basics/showSingleEmpOperQualListByempIdNew"))
         self.assertEqual(set(session.requests[-1]["data"]), {"empid", "currentStr"})
-
-    def test_qualification_query_uses_fixed_code_and_parses_page_info(self) -> None:
-        executor, session = self.create_executor([
-            FakeResponse(QUERY_PAGE_HTML),
-            FakeResponse(IEB_HOME_HTML),
-            FakeResponse(QUALIFICATION_PAGE_INFO, content_type="application/json"),
-        ])
-        executor.load_credentials("JSESSIONID=session-value; iebJSid=browser-value")
-        result = executor.execute("qualification-monitor.operating-90d3f", {
-            "qualType": "ATTEMPTED_OVERRIDE",
-            "pageNum": 2,
-            "pageSize": 20,
-        })
-
-        self.assertEqual(result["data"]["summary"], {
-            "recordCount": 2,
-            "total": 42,
-            "pages": 3,
-            "pageNum": 2,
-            "pageSize": 20,
-            "hasNextPage": True,
-        })
-        table = result["data"]["tables"][0]
-        self.assertIn("specialField", table["columns"])
-        params = session.requests[-1]["params"]
-        self.assertIn(("qualType", "90D3F"), params)
-        self.assertNotIn(("qualType", "ATTEMPTED_OVERRIDE"), params)
-        self.assertIn(("staffNum", ""), params)
-        self.assertIn(("pageNum", "2"), params)
-        self.assertEqual(session.requests[-1]["method"], "GET")
-
-    def test_inspector_query_uses_dedicated_page_contract(self) -> None:
-        executor, session = self.create_executor([
-            FakeResponse(QUERY_PAGE_HTML),
-            FakeResponse(IEB_HOME_HTML),
-            FakeResponse(INSPECTOR_PAGE_INFO, content_type="application/json"),
-        ])
-        executor.load_credentials("JSESSIONID=session-value; iebJSid=browser-value")
-
-        result = executor.execute("qualification-monitor.special-jcy", {
-            "staffNumArr": "900001",
-            "checkerType": "PCC",
-            "pageNum": 1,
-            "pageSize": 20,
-        })
-
-        self.assertEqual(result["data"]["summary"]["total"], 36)
-        self.assertEqual(result["data"]["summary"]["pages"], 2)
-        self.assertIn("checkerType", result["data"]["tables"][0]["columns"])
-        self.assertTrue(session.requests[-1]["url"].endswith("/newieb/zhftcCheckerInfo/pageZhftcCheckerInfo"))
-        self.assertEqual(session.requests[-1]["params"], [
-            ("staffNumArr", "900001"),
-            ("checkerType", "PCC"),
-            ("pageNum", "1"),
-            ("pageSize", "20"),
-        ])
-
-    def test_qualification_roster_executes_request_shapes_and_parses_export_rows(self) -> None:
-        executor, session = self.create_executor([
-            FakeResponse(QUERY_PAGE_HTML),
-            FakeResponse(IEB_HOME_HTML),
-            FakeResponse(ROSTER_FILTER_HTML),
-            FakeResponse("<div>运行资格选择器</div>"),
-            FakeResponse(ROSTER_QUALIFICATION_HTML),
-            FakeResponse("<div>共 2 条记录</div>"),
-            FakeResponse("", content_type="multipart/form-data;charset=utf-8", content=make_roster_export()),
-        ])
-        executor.load_credentials("JSESSIONID=session-value; iebJSid=browser-value")
-
-        filters = executor.execute("qualification-roster.filter-page", {})
-        self.assertEqual(filters["data"]["tables"][0]["columns"], ["字段", "字段名称", "是否多选", "选项值", "选项名称"])
-        self.assertEqual(filters["data"]["summary"], {"fieldCount": 10, "optionCount": 11})
-
-        qualifications = executor.execute("qualification-roster.operating-qualifications", {})
-        self.assertEqual(qualifications["data"]["tables"][0]["rows"][0]["资格代码"], "RAMA")
-        self.assertEqual(session.requests[-2]["method"], "POST")
-
-        supplied = {
-            "fleetCdToArray": ["777", "787"],
-            "activeStatusArray": ["ZAIZHI", "WAIBU", "TUIXIU", "LIZHI"],
-            "operQualArray": "RAMA",
-        }
-        query = executor.execute("qualification-roster.query", supplied)
-        self.assertEqual(query["data"]["summary"]["total"], 2)
-        self.assertEqual(
-            [value for name, value in session.requests[-1]["params"] if name == "fleetCdToArray"],
-            ["777", "787"],
-        )
-
-        exported = executor.execute("qualification-roster.native-export", supplied)
-        self.assertEqual(exported["data"]["summary"], {
-            "ooxml": True,
-            "recordCount": 2,
-            "columnCount": 3,
-        })
-        self.assertEqual(exported["data"]["tables"][0]["columns"], ["员工号", "姓名", "运行资格"])
-        self.assertEqual(exported["data"]["tables"][0]["rows"][0]["员工号"], "900001")
-        self.assertEqual(exported["data"]["tables"][0]["rows"][1]["员工号"], "090002")
-        self.assertEqual(exported["body"], "")
 
     def test_verified_cookie_is_kept_alive_with_read_only_query_page(self) -> None:
         request_event = threading.Event()

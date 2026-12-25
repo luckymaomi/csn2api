@@ -1,19 +1,8 @@
-# 航班明细查询（皇帝版）
+# 飞行门户航班明细查询
 
-## 启动
+## 统一入口与登录
 
-解压独立应用，在应用目录运行：
-
-```powershell
-pip install -r requirements.txt
-python start.py
-```
-
-页面只监听本机 `127.0.0.1`。
-
-## 验证登录
-
-在已登录 IEB 的浏览器 Network 中复制任意 `ieb.csair.com` 请求的 cURL，粘贴到凭据框并点击“验证凭据”；也可以直接粘贴包含 `JSESSIONID` 和 `iebJSid` 的 Cookie Header。验证成功后页面显示当前登录人和独立保活状态。
+从 `start_all.py` 打开的首页进入本工作台。先在首页左侧统一会话中选择飞行门户，验证登录后返回工作台。API 与飞行门户工作台共用这一登录状态和保活状态。
 
 ## 准备输入
 
@@ -36,7 +25,6 @@ Excel 模板请在纯前端工具详情页点击“下载 Excel 模板”获取�
 
 ## 本地接口
 
-- `POST /api/session/verify`
 - `POST /api/check-data`
 - `POST /api/run`
 - `GET /api/status`

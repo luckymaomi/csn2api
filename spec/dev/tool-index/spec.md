@@ -10,7 +10,7 @@ src/tool/tools-data.ts 是首页工具内容和独立应用导出的唯一清单
 
 页面使用全站共享主题：颜色、边框、阴影、状态和主题值由 public/theme.css 统一提供；首页 CSS 只维护首页布局和组件特判。每项显示工具名称、用途摘要、状态小字、只读开关和下载图标。
 
-homepageState 只有 enabled、beta、cooling 三种状态。未填写或为 enabled 时显示“已启用”；beta 显示“Beta 测试”；cooling 显示“冷却中”。该状态只作用于首页入口，工具固定 URL 和构建产物保持可访问。
+homepageState 支持 enabled、beta、paused 和 cooling。未填写或为 enabled 时显示“已启用”；beta 显示“Beta 测试”；paused 显示“暂停使用”且入口仍可打开；cooling 显示“冷却中”且入口不可打开。工具固定 URL 和构建产物保持可访问。
 
 生产构建在 dist/exports/ 中按工具 entry 逐项生成 ZIP，导出数量始终等于当前工具清单数量。每个工具的详情入口提供对应 ZIP 下载；每个 ZIP 根目录包含 index.html、独立应用脚本、离线运行时、主题和页面实际需要的库、Python 文件及依赖说明，不包含其他工具、缓存或仓库开发文件。
 

@@ -2,7 +2,7 @@
 
 ## 定位
 
-万能查询是 API 文档本地服务的稳定机器接口，供机器人、CLI 和其他受控本地调用方发现当前已登记操作、载入系统凭据并取得统一结构化结果。它不是新的业务工作台、协议 core 或 Cookie 存储。
+万能查询是 API 文档本地服务的稳定机器接口，供机器人、CLI 和其他受控本地调用方发现当前已登记操作、读取系统会话状态并取得统一结构化结果。它不是新的业务工作台、协议 core 或 Cookie 存储。
 
 模块位于 `public/tool/app/api-docs/universal_query/`，直接复用同一 `ApiCatalog`、`ApiExecutor`、系统 adapter、内存会话和保活实例。Catalog 是操作、参数、默认值、固定项、自动生成项和读写风险的唯一事实源；万能查询不得维护静态操作名单或第二份系统请求定义。
 
@@ -11,9 +11,7 @@
 本地 API 文档服务以 `/api/universal-query/v1` 为前缀提供下列资源：
 
 - `GET /health`：服务版本与已登记系统。
-- `GET /sessions`：所有 Catalog 系统的脱敏会话状态。
-- `POST /sessions/<systemId>`：请求体仅含 `credential`，通过现有系统验证链路载入 Cookie/cURL 并启动同一保活实例。
-- `DELETE /sessions/<systemId>`：清除该系统的内存会话。
+- `GET /sessions`：所有 Catalog 系统的脱敏会话状态。通过 `start_all.py` 访问时，读取与 API executor 和工作台共用的中心会话状态。
 - `GET /operations` 和 `GET /operations/<operationId>`：从当前 Catalog 动态生成的操作与参数元数据。
 - `GET /options/<sourceId>`：通过同一执行器读取 catalog 声明的动态选项，例如锁班类型；需要对应系统已有有效会话。
 - `POST /executions`：请求体为 `operation` 与 `parameters`，执行已登记操作。
@@ -31,6 +29,6 @@
 
 ## 凭据与交付
 
-凭据仅作为会话载入请求体传入现有 adapter，默认仅存在当前本地进程内存。万能查询的会话、执行、错误与日志响应不得回显 Cookie、`Set-Cookie`、`Authorization` 或原始请求/响应内容。`examples/` 只保留不含真实凭据或业务数据的 JSON 模板。
+`start_all.py` 运行时的凭据由首页左侧统一会话载入中心 adapter，万能查询通过同一 adapter 执行操作。万能查询的会话、执行、错误与日志响应不得回显 Cookie、`Set-Cookie`、`Authorization` 或原始请求/响应内容。`examples/` 只保留不含真实凭据或业务数据的 JSON 模板。
 
 构建整体复制 API 文档目录，因而模块、模板和本地服务随 API 文档既有独立运行与统一网关分发，不需要新增工具卡、页面或第二个启动入口。

@@ -14,17 +14,14 @@
 
 | APP | 开发规格 | 用户手册 |
 | --- | --- | --- |
-| 技术资料-飞行经历时间查询 | [规格](dev/http-flight-history-helper/spec.md) | [手册](user/http-flight-history-helper/manual.md) |
-| 锁班皇帝（新） | [规格](dev/http-lock-entry-helper/spec.md) | [手册](user/http-lock-entry-helper/manual.md) |
-| 统计应用-飞行经历查询（皇帝版） | [规格](dev/http-flight-stats-helper/spec.md) | [手册](user/http-flight-stats-helper/manual.md) |
-| 航班明细查询（皇帝版） | [规格](dev/http-flight-detail-helper/spec.md) | [手册](user/http-flight-detail-helper/manual.md) |
-| 飞行人员信息查询（皇帝版） | [规格](dev/http-qualification-query-helper/spec.md) | [手册](user/http-qualification-query-helper/manual.md) |
-| 训练安排查询（HTTP版） | [规格](dev/http-training-arrangement-helper/spec.md) | [手册](user/http-training-arrangement-helper/manual.md) |
-| 运行资质人员名册 | [规格](dev/http-qualification-roster-helper/spec.md) | [手册](user/http-qualification-roster-helper/manual.md) |
-| OA 已阅助手（HTTP版） | [规格](dev/http-oa-read-helper/spec.md) | [手册](user/http-oa-read-helper/manual.md) |
-| 资质监控（皇帝版） | [规格](dev/http-qualification-monitor-helper/spec.md) | [手册](user/http-qualification-monitor-helper/manual.md) |
-| CAAC 飞行员信息导出 | [规格](dev/http-caac-pilot-export-helper/spec.md) | [手册](user/http-caac-pilot-export-helper/manual.md) |
-| SOC 随机置位批量助手 | [规格](dev/http-soc-positioning-helper/spec.md) | [手册](user/http-soc-positioning-helper/manual.md) |
+| 飞行门户锁班 | [规格](dev/http-lock-entry-helper/spec.md) | [手册](user/http-lock-entry-helper/manual.md) |
+| 飞行门户经历起落查询 | [规格](dev/http-flight-stats-helper/spec.md) | [手册](user/http-flight-stats-helper/manual.md) |
+| 飞行门户航班明细查询 | [规格](dev/http-flight-detail-helper/spec.md) | [手册](user/http-flight-detail-helper/manual.md) |
+| 飞行门户飞行人员信息查询 | [规格](dev/http-qualification-query-helper/spec.md) | [手册](user/http-qualification-query-helper/manual.md) |
+| 飞行门户训练安排查询 | [规格](dev/http-training-arrangement-helper/spec.md) | [手册](user/http-training-arrangement-helper/manual.md) |
+| OA已阅助手 | [规格](dev/http-oa-read-helper/spec.md) | [手册](user/http-oa-read-helper/manual.md) |
+| 菊芳飞行员信息导出 | [规格](dev/http-caac-pilot-export-helper/spec.md) | [手册](user/http-caac-pilot-export-helper/manual.md) |
+| SOC随机置位批量助手 | [规格](dev/http-soc-positioning-helper/spec.md) | [手册](user/http-soc-positioning-helper/manual.md) |
 
 ## API 与公共能力
 
