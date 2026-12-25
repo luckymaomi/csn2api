@@ -12,7 +12,7 @@
       "credentialSteps": [
         "打开飞行门户 IEB 并登录。",
         "F12 Network 勾选 Fetch/XHR，再点「非生产任务锁班查询」。",
-        "找到 showLockListPage，Copy as cURL 后粘贴验证。"
+        "找到 showLockListPage，Copy as cURL 后粘贴并点注入账号。"
       ],
       "credentialNote": "",
       "session": {
@@ -32,7 +32,7 @@
       "credentialSteps": [
         "打开 OA 待办页并登录。",
         "F12 Network 里找到 waiting 请求，Copy as cURL。",
-        "粘贴后点验证。"
+        "粘贴后点注入账号。"
       ],
       "credentialNote": "",
       "session": {
@@ -52,7 +52,7 @@
       "credentialSteps": [
         "打开 SOC 并进入随机置位页。",
         "F12 Network 里任选一条已登录请求，Copy as cURL。",
-        "粘贴后点验证。"
+        "粘贴后点注入账号。"
       ],
       "credentialNote": "",
       "session": {
@@ -72,7 +72,7 @@
       "credentialSteps": [
         "打开菊芳并登录。",
         "F12 Network 勾选 Fetch/XHR，找到 findAllRole。",
-        "Copy as cURL 后粘贴验证。"
+        "Copy as cURL 后粘贴并点注入账号。"
       ],
       "credentialNote": "",
       "session": { "validationRequestRef": "caac-pilot-export.pilot-list-session", "identityRequestRef": "caac-pilot-export.pilot-list-session", "keepAliveRequestRef": "caac-pilot-export.pilot-list-session" }

@@ -123,8 +123,8 @@ export async function mountSessionPanel(root, options = {}) {
       states.set(panel.dataset.systemId, result.sessions?.[panel.dataset.systemId] || { ready: false });
       input.value = "";
       renderStatus(panel, timers, states.get(panel.dataset.systemId));
-      if (failed) throw new Error(failed.error || "Cookie 验证失败");
-      showNotice(`${panel.querySelector("[data-system-name]").textContent} Cookie 已验证`);
+      if (failed) throw new Error(failed.error || "账号注入失败");
+      showNotice(`${panel.querySelector("[data-system-name]").textContent} 账号已载入`);
     } catch (error) {
       showNotice(error.message || String(error), true);
     } finally {
