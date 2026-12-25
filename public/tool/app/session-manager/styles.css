@@ -78,12 +78,6 @@ a { color: var(--watchdog-link); }
     line-height: 1.25;
 }
 
-.session-panel-subtitle {
-    margin: 4px 0 0;
-    color: var(--watchdog-text-muted);
-    font-size: 12px;
-}
-
 .session-panel-file-actions {
     display: flex;
     flex-wrap: wrap;
