@@ -137,8 +137,8 @@ a:focus-visible {
 
 .session-toast {
     position: fixed;
+    top: 20px;
     left: 50%;
-    bottom: 28px;
     z-index: 10050;
     max-width: min(420px, calc(100vw - 32px));
     margin: 0;
@@ -154,7 +154,7 @@ a:focus-visible {
     text-align: center;
     overflow-wrap: anywhere;
     pointer-events: none;
-    transform: translateX(-50%) translateY(8px);
+    transform: translateX(-50%) translateY(-8px);
     opacity: 0;
     transition: opacity 160ms ease, transform 160ms ease;
 }
