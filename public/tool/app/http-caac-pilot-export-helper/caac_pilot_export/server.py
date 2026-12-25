@@ -3,11 +3,12 @@ from __future__ import annotations
 import base64
 import binascii
 import json
-import mimetypes
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
+
+from csn2api_runtime.mime_types import content_type_for
 
 from .manager import RunManager
 from .models import InputPayload
@@ -68,9 +69,7 @@ def create_server(app_directory: Path, port: int = 0, manager: RunManager | None
                 self._json(HTTPStatus.NOT_FOUND, {"error": "Not Found"})
                 return
             body = target.read_bytes()
-            content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-            if content_type.startswith("text/") or target.suffix in {".js", ".mjs", ".css"}:
-                content_type += "; charset=utf-8"
+            content_type = content_type_for(target)
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))

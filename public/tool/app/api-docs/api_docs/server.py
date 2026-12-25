@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import copy
 import json
-import mimetypes
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock, Thread, current_thread
 from urllib.parse import parse_qs, unquote, urlparse
 from uuid import uuid4
+
+from csn2api_runtime.mime_types import content_type_for
 
 from .catalog import ApiCatalog
 from .executor import ApiExecutor
@@ -147,9 +148,7 @@ def create_server(
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             content = path.read_bytes()
-            content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-            if content_type.startswith("text/") or path.suffix in {".js", ".mjs", ".css", ".json"}:
-                content_type += "; charset=utf-8"
+            content_type = content_type_for(path)
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(content)))

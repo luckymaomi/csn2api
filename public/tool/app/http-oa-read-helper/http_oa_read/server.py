@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-import mimetypes
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
+
+from csn2api_runtime.mime_types import content_type_for
 
 from .manager import RunManager
 
@@ -81,9 +82,8 @@ def create_server(
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             content = file_path.read_bytes()
-            content_type, _ = mimetypes.guess_type(file_path.name)
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", f"{content_type or 'application/octet-stream'}; charset=utf-8")
+            self.send_header("Content-Type", content_type_for(file_path))
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()

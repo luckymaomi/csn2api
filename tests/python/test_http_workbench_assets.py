@@ -12,6 +12,9 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 APP_ROOT = REPOSITORY_ROOT / "public" / "tool" / "app"
+SHARED_ROOT = APP_ROOT / "_shared"
+if str(SHARED_ROOT) not in sys.path:
+    sys.path.insert(0, str(SHARED_ROOT))
 
 
 @dataclass(frozen=True)

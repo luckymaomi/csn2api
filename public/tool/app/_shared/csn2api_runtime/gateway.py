@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import mimetypes
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,6 +9,7 @@ from urllib.parse import unquote, urlsplit
 from .backend import request_backend
 from .lan_assets import RUNTIME_CSS, RUNTIME_JS
 from .lease import AccessLease
+from .mime_types import content_type_for
 from .shared_sessions import SharedSessions
 from .supervisor import RuntimeSupervisor
 
@@ -268,15 +268,12 @@ def create_gateway_server(
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
             content = candidate.read_bytes()
-            mime = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
             if candidate == static_root / "tool" / "index.html":
                 content = content.replace(
                     b"</head>",
                     b'<script>window.Csn2ApiRuntime={mode:"lan"};</script>\n</head>',
                 )
-            if mime.startswith("text/") or candidate.suffix in {".js", ".mjs", ".css", ".json"}:
-                mime += "; charset=utf-8"
-            self._bytes(content, mime)
+            self._bytes(content, content_type_for(candidate))
 
         @staticmethod
         def _inject_runtime(content: bytes, system_id: str = "") -> bytes:

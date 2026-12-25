@@ -6,8 +6,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 APP_DIR = ROOT / "public" / "tool" / "app" / "http-lock-entry-helper"
-if str(APP_DIR) not in sys.path:
-    sys.path.insert(0, str(APP_DIR))
+SHARED_ROOT = ROOT / "public" / "tool" / "app" / "_shared"
+for path in (SHARED_ROOT, APP_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
 
 ENTRY_HTML = """

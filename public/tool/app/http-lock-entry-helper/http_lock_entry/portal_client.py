@@ -53,11 +53,11 @@ class PortalClient:
 
     @property
     def metadata(self) -> PortalMetadata | None:
-        return self.protocol.metadata
+        return getattr(self.protocol, "metadata", None)
 
     @metadata.setter
     def metadata(self, value: PortalMetadata | None) -> None:
-        self.protocol.metadata = value
+        setattr(self.protocol, "metadata", value)
 
     @property
     def identity(self) -> dict[str, str] | None:
