@@ -53,7 +53,7 @@ a { color: var(--watchdog-link); }
 .session-panel[data-mode="rail"] {
     height: 100%;
     min-height: 0;
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
 }
 
 .session-panel h1.session-panel-title {
@@ -135,18 +135,36 @@ a:focus-visible {
 
 .session-button:disabled { cursor: not-allowed; opacity: .55; }
 
-.session-notice {
-    margin: 0 14px;
-    padding: 10px 12px;
+.session-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 10050;
+    max-width: min(420px, calc(100vw - 32px));
+    margin: 0;
+    padding: 10px 16px;
     border: 2px solid var(--watchdog-info-border);
+    border-radius: 999px;
     background: var(--watchdog-info-bg);
     color: var(--watchdog-info-text);
+    box-shadow: var(--watchdog-shadow-md);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
     overflow-wrap: anywhere;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(8px);
+    opacity: 0;
+    transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.session-panel[data-mode="rail"] .session-notice { margin: 0; }
+.session-toast.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
 
-.session-notice[data-state="error"] {
+.session-toast[data-state="error"] {
     border-color: var(--watchdog-danger-border);
     background: var(--watchdog-danger-bg);
     color: var(--watchdog-danger-text);

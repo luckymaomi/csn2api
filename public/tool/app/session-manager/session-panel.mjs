@@ -11,13 +11,12 @@ import { renderStatus } from "./session-status.mjs";
 import { getSystemSectionTemplate } from "./session-template.mjs";
 
 /**
- * @param {HTMLElement} root panel shell with toolbar / notice / list hooks
+ * @param {HTMLElement} root panel shell with toolbar / list hooks
  * @param {{ mode?: "rail" | "page" }} [options]
  */
 export async function mountSessionPanel(root, options = {}) {
   const mode = options.mode === "page" ? "page" : "rail";
   const list = root.querySelector("[data-system-list]");
-  const notice = root.querySelector("[data-notice]");
   const fileInput = root.querySelector("[data-bundle-file]");
   const importButton = root.querySelector('[data-action-global="import"]');
   const exportButton = root.querySelector('[data-action-global="export"]');
@@ -30,17 +29,38 @@ export async function mountSessionPanel(root, options = {}) {
 
   const states = new Map();
   const timers = new Map();
-  let noticeTimer = 0;
+  let toastTimer = 0;
+  let toastHideTimer = 0;
+  /** @type {HTMLElement | null} */
+  let toast = null;
+
+  function ensureToast() {
+    if (toast instanceof HTMLElement) return toast;
+    toast = document.createElement("div");
+    toast.className = "session-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.append(toast);
+    return toast;
+  }
 
   function showNotice(message, error = false) {
-    if (!(notice instanceof HTMLElement)) return;
-    notice.textContent = message;
-    notice.dataset.state = error ? "error" : "info";
-    notice.hidden = false;
-    window.clearTimeout(noticeTimer);
-    noticeTimer = window.setTimeout(() => {
-      notice.hidden = true;
-    }, 7000);
+    const node = ensureToast();
+    node.textContent = message;
+    node.dataset.state = error ? "error" : "info";
+    node.hidden = false;
+    window.clearTimeout(toastTimer);
+    window.clearTimeout(toastHideTimer);
+    // Force reflow so repeat toasts still animate in.
+    node.classList.remove("is-visible");
+    void node.offsetWidth;
+    node.classList.add("is-visible");
+    toastTimer = window.setTimeout(() => {
+      node.classList.remove("is-visible");
+      toastHideTimer = window.setTimeout(() => {
+        node.hidden = true;
+      }, 180);
+    }, 1800);
   }
 
   function markExpanded(panel) {
