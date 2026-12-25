@@ -19,6 +19,7 @@ from csn2api_runtime.gateway import create_gateway_server  # noqa: E402
 from csn2api_runtime.interrupts import install_interrupt_handlers  # noqa: E402
 from csn2api_runtime.lease import AccessLease  # noqa: E402
 from csn2api_runtime.supervisor import RuntimeSupervisor, RuntimeTarget  # noqa: E402
+from csn2api_runtime.application import create_shared_api_executor  # noqa: E402
 
 
 PORT = 4567
@@ -32,7 +33,8 @@ def build_dist(project_root: Path) -> None:
 
 def load_targets(dist_root: Path) -> list[RuntimeTarget]:
     manifest = json.loads((dist_root / "runtime-tools.json").read_text(encoding="utf-8"))
-    tools = [
+    targets = [RuntimeTarget("api-docs", "API 文档", dist_root / "tool" / "app" / "api-docs")]
+    targets.extend(
         RuntimeTarget(
             entry=str(item["entry"]),
             name=str(item["name"]),
@@ -40,9 +42,8 @@ def load_targets(dist_root: Path) -> list[RuntimeTarget]:
             system_id=str(item["systemId"]),
         )
         for item in manifest["tools"]
-    ]
-    tools.append(RuntimeTarget("api-docs", "API 文档", dist_root / "tool" / "app" / "api-docs"))
-    return tools
+    )
+    return targets
 
 
 def local_addresses(port: int) -> list[str]:
@@ -66,6 +67,8 @@ def check_layout(project_root: Path) -> None:
             raise RuntimeError(f"{root.name} 缺少统一 start.py")
     if not (app_root / "api-docs" / "start.py").is_file():
         raise RuntimeError("API 文档缺少独立启动入口")
+    if not (app_root / "session-manager" / "index.html").is_file():
+        raise RuntimeError("缺少统一会话管理页面")
 
 
 def parse_args() -> argparse.Namespace:
@@ -77,6 +80,34 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
     parser.add_argument("--check", action="store_true", help="验证入口结构后退出")
     return parser.parse_args()
+
+
+def create_runtime(
+    dist_root: Path,
+    host: str = "127.0.0.1",
+    port: int = 0,
+    *,
+    idle_timeout_seconds: float = 180,
+    lease: AccessLease | None = None,
+) -> tuple[RuntimeSupervisor, object]:
+    """Start the shared runtime and gateway composition used by main()."""
+    shared_executor = create_shared_api_executor(dist_root / "tool" / "app" / "api-docs")
+    supervisor = RuntimeSupervisor(load_targets(dist_root), shared_executor)
+    try:
+        supervisor.start_all()
+        active_lease = lease or AccessLease(idle_timeout_seconds=idle_timeout_seconds)
+        gateway = create_gateway_server(dist_root, supervisor, active_lease, host, port)
+        return supervisor, gateway
+    except Exception:
+        supervisor.stop_all()
+        shared_executor.close()
+        raise
+
+
+def close_runtime(supervisor: RuntimeSupervisor, gateway: object) -> None:
+    """Stop the gateway and all applications owned by the shared runtime."""
+    gateway.server_close()  # type: ignore[attr-defined]
+    supervisor.stop_all()
 
 
 def main() -> int:
@@ -94,10 +125,12 @@ def main() -> int:
         dist_root = ROOT / "dist"
         if not (dist_root / "runtime-tools.json").is_file():
             raise RuntimeError("缺少 dist/runtime-tools.json，请先执行构建")
-        supervisor = RuntimeSupervisor(load_targets(dist_root))
-        supervisor.start_all()
-        lease = AccessLease(idle_timeout_seconds=args.idle_minutes * 60)
-        gateway = create_gateway_server(dist_root, supervisor, lease, args.host, args.port)
+        supervisor, gateway = create_runtime(
+            dist_root,
+            args.host,
+            args.port,
+            idle_timeout_seconds=args.idle_minutes * 60,
+        )
         actual_port = int(gateway.server_address[1])
         print("[csn2api] 局域网统一工作台已启动：")
         for url in local_addresses(actual_port):
@@ -109,9 +142,8 @@ def main() -> int:
         except KeyboardInterrupt:
             print("\n[csn2api] 正在关闭全部工作台...")
         finally:
-            gateway.server_close()
+            close_runtime(supervisor, gateway)
             gateway = None
-            supervisor.stop_all()
             supervisor = None
         return 0
     except (OSError, RuntimeError, subprocess.CalledProcessError, ValueError) as error:

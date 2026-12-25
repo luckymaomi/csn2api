@@ -20,13 +20,29 @@ def discover_server_package(app_root: Path) -> str:
     return packages[0]
 
 
-def create_application_server(app_root: Path, port: int = 0) -> Any:
+def create_application_server(
+    app_root: Path,
+    port: int = 0,
+    *,
+    shared_executor: Any | None = None,
+) -> Any:
     root = app_root.resolve()
     package = discover_server_package(root)
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
     module = importlib.import_module(f"{package}.server")
+    if shared_executor is not None:
+        return module.create_server(root, port, executor=shared_executor)
     return module.create_server(root, port)
+
+
+def create_shared_api_executor(app_root: Path) -> Any:
+    root = app_root.resolve()
+    package = discover_server_package(root)
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    module = importlib.import_module(f"{package}.server")
+    return module.ApiExecutor(module.ApiCatalog(root / "catalog"))
 
 
 def _wait_for_worker(target: Any) -> None:

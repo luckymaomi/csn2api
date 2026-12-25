@@ -10,7 +10,6 @@ import sys
 import tempfile
 import threading
 import unittest
-import urllib.error
 import urllib.request
 import zipfile
 from html.parser import HTMLParser
@@ -24,11 +23,12 @@ if str(SHARED_ROOT) not in sys.path:
     sys.path.insert(0, str(SHARED_ROOT))
 
 from csn2api_runtime.lease import AccessLease  # noqa: E402
-from csn2api_runtime.application import close_application_server  # noqa: E402
+from csn2api_runtime.application import close_application_server, create_shared_api_executor  # noqa: E402
 from csn2api_runtime.gateway import create_gateway_server  # noqa: E402
 from csn2api_runtime.lan_assets import RUNTIME_CSS, RUNTIME_JS  # noqa: E402
+from csn2api_runtime.shared_sessions import KeepAliveView, SharedSessions  # noqa: E402
 from csn2api_runtime.supervisor import RuntimeSupervisor, RuntimeTarget  # noqa: E402
-from start_all import load_targets  # noqa: E402
+from start_all import close_runtime, create_runtime, load_targets  # noqa: E402
 
 
 MODULE_SPECIFIER_PATTERN = re.compile(
@@ -85,23 +85,6 @@ class AccessLeaseTests(unittest.TestCase):
 
         lease.observe("10.0.0.12", "lock-entry", busy=False)
         self.assertEqual(lease.snapshot()["ownerIp"], "10.0.0.12")
-
-
-class RuntimeAssetTests(unittest.TestCase):
-    def test_cookie_management_is_not_injected_by_lan_runtime(self) -> None:
-        self.assertNotIn("导入 Cookie", RUNTIME_JS)
-        self.assertNotIn("导出 Cookie", RUNTIME_JS)
-        self.assertIn("/api-docs/", RUNTIME_JS)
-        self.assertIn("接管使用", RUNTIME_JS)
-        self.assertNotIn("#credentials", RUNTIME_CSS)
-        self.assertNotIn("credential-panel", RUNTIME_JS)
-        self.assertIn('window.location.href = "/tool/"', RUNTIME_JS)
-
-        api_docs_page = (
-            ROOT / "public" / "tool" / "app" / "api-docs" / "index.html"
-        ).read_text(encoding="utf-8")
-        self.assertIn('id="importCookiesButton"', api_docs_page)
-        self.assertIn('id="exportCookiesButton"', api_docs_page)
 
 
 class RuntimeManifestTests(unittest.TestCase):
@@ -212,6 +195,181 @@ class RuntimeSupervisorTests(unittest.TestCase):
         )
         self.assertTrue(all(call.kwargs == {"shutdown": True} for call in close_server.call_args_list))
         self.assertIsNone(supervisor.targets["one"].server)
+
+
+class SharedSessionsTests(unittest.TestCase):
+    def test_shared_runtime_binds_one_adapter_to_workbench_without_keepalive_thread(self) -> None:
+        class Protocol:
+            pass
+
+        class KeepAlive:
+            def __init__(self) -> None:
+                self.starts = 0
+                self.stops = 0
+
+            def start(self, *_args: object) -> None:
+                self.starts += 1
+
+            def stop(self) -> None:
+                self.stops += 1
+
+            def status(self, ready: bool) -> dict[str, object]:
+                return {"running": ready, "state": "healthy" if ready else "stopped"}
+
+        class Client:
+            def __init__(self) -> None:
+                self.protocol = None
+                self.keepalive = KeepAlive()
+                self.copyable_credentials = ""
+
+            def clear_credentials(self) -> None:
+                self.protocol = None
+
+        class Adapter:
+            def __init__(self) -> None:
+                self.protocol = None
+                self.cookies = {"SESSION": "synthetic"}
+                self.keepalive = KeepAlive()
+                self.ready = False
+
+            def protocol_for_workbench(self, entry: str) -> Protocol:
+                if entry not in {"http-synthetic-helper", "http-synthetic-secondary"}:
+                    raise ValueError(entry)
+                return self.protocol
+
+            def session_status(self) -> dict[str, object]:
+                return {
+                    "ready": self.ready,
+                    "cookieCount": 1 if self.ready else 0,
+                    "identity": {"name": "Synthetic"} if self.ready else None,
+                    "keepAlive": self.keepalive.status(self.ready),
+                }
+
+        class Executor:
+            def __init__(self, adapter: Adapter) -> None:
+                self.adapters = {"synthetic": adapter}
+                self.catalog = type("Catalog", (), {"systems": [{"id": "synthetic"}]})()
+                self.adapter = adapter
+                self.calls = 0
+
+            def load_credentials(self, _credentials: str, _system_id: str) -> None:
+                self.calls += 1
+                self.adapter.protocol = Protocol()
+                self.adapter.ready = True
+                self.adapter.keepalive.start()
+
+            def clear_credentials(self, _system_id: str) -> None:
+                self.adapter.keepalive.stop()
+                self.adapter.protocol = None
+                self.adapter.ready = False
+
+            def session_status(self, _system_id: str) -> dict[str, object]:
+                return self.adapter.session_status()
+
+            def all_session_statuses(self) -> dict[str, dict[str, object]]:
+                return {"synthetic": self.adapter.session_status()}
+
+            def export_credential_bundle(self) -> dict[str, object]:
+                return {"format": "csn2api-cookie-bundle", "schemaVersion": 1, "systems": []}
+
+        client = Client()
+        adapter = Adapter()
+        executor = Executor(adapter)
+        manager = type("Manager", (), {
+            "_lock": threading.RLock(),
+            "_state": {"session": {"verified": False}, "message": "waiting"},
+        })()
+        manager.client = client
+        target = RuntimeTarget(
+            "http-synthetic-helper", "Synthetic", ROOT, "synthetic",
+            server=type("Server", (), {"run_manager": manager})(),
+        )
+        second_client = Client()
+        second_manager = type("Manager", (), {
+            "_lock": threading.RLock(),
+            "_state": {"session": {"verified": False}, "message": "waiting"},
+        })()
+        second_manager.client = second_client
+        second_target = RuntimeTarget(
+            "http-synthetic-secondary", "Synthetic secondary", ROOT, "synthetic",
+            server=type("Server", (), {"run_manager": second_manager})(),
+        )
+        shared = SharedSessions(RuntimeSupervisor([target, second_target], executor))
+        bundle = {
+            "format": "csn2api-cookie-bundle",
+            "schemaVersion": 1,
+            "systems": [{"systemId": "synthetic", "credentials": "synthetic-session"}],
+        }
+        status, result = shared.request("POST", json.dumps(bundle).encode("utf-8"))
+
+        self.assertEqual(status, 200)
+        self.assertEqual(executor.calls, 1)
+        self.assertIs(executor.adapter, adapter)
+        self.assertIs(client.protocol, adapter.protocol)
+        self.assertIs(second_client.protocol, adapter.protocol)
+        self.assertTrue(manager._state["session"]["verified"])
+        self.assertTrue(second_manager._state["session"]["verified"])
+        self.assertEqual(client.copyable_credentials, "")
+        self.assertEqual(adapter.keepalive.starts, 1)
+        self.assertEqual(result["sessions"]["synthetic"]["ready"], True)
+        self.assertIsInstance(client.keepalive, KeepAliveView)
+        self.assertEqual(client.keepalive.status(True)["running"], True)
+        client.keepalive.start(lambda: None)
+        second_client.keepalive.start(lambda: None)
+        self.assertEqual(adapter.keepalive.starts, 1)
+        adapter.keepalive.stops = 0
+        shared.clear("synthetic", force=True)
+        self.assertIsNone(client.protocol)
+        self.assertIsNone(second_client.protocol)
+        self.assertFalse(manager._state["session"]["verified"])
+        self.assertFalse(second_manager._state["session"]["verified"])
+        self.assertEqual(adapter.keepalive.stops, 1)
+
+    def test_session_changes_are_rejected_while_a_workbench_is_busy(self) -> None:
+        class KeepAlive:
+            def start(self, *_args: object) -> None:
+                return
+
+            def stop(self) -> None:
+                return
+
+            def status(self, _ready: bool) -> dict[str, object]:
+                return {"running": False, "state": "stopped"}
+
+        class Adapter:
+            keepalive = KeepAlive()
+            cookies = {"SESSION": "synthetic"}
+            protocol = object()
+
+            def protocol_for_workbench(self, _entry: str) -> object:
+                return self.protocol
+
+        class Executor:
+            adapters = {"synthetic": Adapter()}
+            catalog = type("Catalog", (), {"systems": []})()
+
+            def clear_credentials(self, _system_id: str) -> None:
+                return
+
+            def all_session_statuses(self) -> dict[str, dict[str, object]]:
+                return {"synthetic": {"ready": False}}
+
+        manager = type("Manager", (), {
+            "_lock": threading.RLock(),
+            "_state": {"session": {"verified": False}},
+            "snapshot": lambda self: {"phase": "running"},
+        })()
+        manager.client = type("Client", (), {"protocol": None})()
+        target = RuntimeTarget(
+            "http-synthetic-helper", "Synthetic", ROOT, "synthetic",
+            server=type("Server", (), {"run_manager": manager})(),
+        )
+        shared = SharedSessions(RuntimeSupervisor([target], Executor()))
+
+        with self.assertRaisesRegex(RuntimeError, "任务运行中"):
+            shared.clear("synthetic")
+
+        self.assertIsNone(manager.client.protocol)
 
 
 class StandaloneArchiveTests(unittest.TestCase):
@@ -333,10 +491,8 @@ class LanGatewayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.dist_root = ROOT / "dist"
-        cls.supervisor = RuntimeSupervisor(load_targets(cls.dist_root))
-        cls.supervisor.start_all()
         cls.lease = AccessLease(idle_timeout_seconds=180)
-        cls.gateway = create_gateway_server(cls.dist_root, cls.supervisor, cls.lease, "127.0.0.1", 0)
+        cls.supervisor, cls.gateway = create_runtime(cls.dist_root, lease=cls.lease)
         cls.thread = threading.Thread(target=cls.gateway.serve_forever, daemon=True)
         cls.thread.start()
         cls.base_url = f"http://127.0.0.1:{cls.gateway.server_address[1]}"
@@ -344,13 +500,12 @@ class LanGatewayTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls) -> None:
         cls.gateway.shutdown()
-        cls.gateway.server_close()
         cls.thread.join(timeout=5)
-        cls.supervisor.stop_all()
+        close_runtime(cls.supervisor, cls.gateway)
 
     def test_every_discovered_page_loads_its_complete_local_asset_graph(self) -> None:
         manifest = json.loads((self.dist_root / "runtime-tools.json").read_text(encoding="utf-8"))
-        pages = [("首页", "/"), ("API 文档", "/api-docs/")]
+        pages = [("首页", "/"), ("API 文档", "/api-docs/"), ("统一会话管理", "/session-manager/")]
         pages.extend(
             (str(item["entry"]), f'/apps/{item["entry"]}/')
             for item in manifest["tools"]
@@ -419,37 +574,109 @@ class LanGatewayTests(unittest.TestCase):
         with urllib.request.urlopen(f"{self.base_url}/api-docs/api/health", timeout=10) as response:
             self.assertTrue(json.loads(response.read().decode("utf-8"))["available"])
 
-    def test_gateway_does_not_expose_a_shared_cookie_endpoint(self) -> None:
-        self.lease.takeover("10.0.0.99", "another-tool")
-        with self.assertRaises(urllib.error.HTTPError) as error:
-            urllib.request.urlopen(f"{self.base_url}/__runtime__/credentials", timeout=10)
-        self.assertEqual(error.exception.code, 404)
+    def test_api_docs_and_shared_session_runtime_use_the_same_executor(self) -> None:
+        api_executor = self.supervisor.targets["api-docs"].server.executor
+        self.assertIs(api_executor, self.supervisor.shared_executor)
+        self.assertIs(self.gateway.shared_sessions.executor, api_executor)
 
-    def test_workbench_cookie_route_remains_separate_from_api_docs(self) -> None:
+    def test_central_verification_shares_protocols_with_api_and_workbenches(self) -> None:
+        executor = self.supervisor.shared_executor
+        adapter = executor.adapters["flight-portal"]
+        protocols = {
+            "flight_stats": object(),
+            "flight_detail": object(),
+            "lock": object(),
+            "personnel": object(),
+            "monitor": object(),
+            "roster": object(),
+            "training": object(),
+        }
+
+        class CentralKeepAlive:
+            def __init__(self) -> None:
+                self.starts = 0
+                self.stops = 0
+                self.running = False
+
+            def start(self, *_args: object) -> None:
+                self.starts += 1
+                self.running = True
+
+            def stop(self) -> None:
+                self.stops += 1
+                self.running = False
+
+            def status(self, ready: bool) -> dict[str, object]:
+                return {
+                    "running": ready and self.running,
+                    "state": "healthy" if ready and self.running else "stopped",
+                }
+
+        keepalive = CentralKeepAlive()
+        adapter.keepalive = keepalive
+
+        def load_synthetic_session(_credentials: str, _system_id: str) -> None:
+            adapter.cookies = {"SESSION": "synthetic"}
+            adapter.identity = {"name": "Synthetic user"}
+            for name, protocol in protocols.items():
+                setattr(adapter, name, protocol)
+            keepalive.start()
+
+        bundle = {
+            "format": "csn2api-cookie-bundle",
+            "schemaVersion": 1,
+            "systems": [{"systemId": "flight-portal", "credentials": "synthetic-session"}],
+        }
+        request = urllib.request.Request(
+            f"{self.base_url}/__runtime__/credentials",
+            data=json.dumps(bundle).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with patch.object(executor, "load_credentials", side_effect=load_synthetic_session):
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+
+            detail_client = self.supervisor.targets[
+                "http-flight-detail-helper"
+            ].server.run_manager.client
+            stats_client = self.supervisor.targets[
+                "http-flight-stats-helper"
+            ].server.run_manager.client
+            api_adapter = self.supervisor.targets["api-docs"].server.executor.adapters[
+                "flight-portal"
+            ]
+
+            self.assertEqual(result["imported"], ["flight-portal"])
+            self.assertIs(api_adapter, adapter)
+            self.assertIs(detail_client.protocol, api_adapter.flight_detail)
+            self.assertIs(stats_client.protocol, api_adapter.flight_stats)
+            self.assertTrue(detail_client.keepalive.status(True)["running"])
+            self.assertTrue(stats_client.keepalive.status(True)["running"])
+            self.assertEqual(keepalive.starts, 1)
+            with urllib.request.urlopen(
+                f"{self.base_url}/apps/http-flight-stats-helper/api/status", timeout=10
+            ) as response:
+                workbench_status = json.loads(response.read().decode("utf-8"))
+            self.assertTrue(workbench_status["session"]["verified"])
+            self.assertEqual(workbench_status["phase"], "credentials_ready")
+            self.assertEqual(workbench_status["message"], "登录状态由统一会话管理维护")
+            detail_client.keepalive.start(lambda: None)
+            stats_client.keepalive.start(lambda: None)
+            self.assertEqual(keepalive.starts, 1)
+        finally:
+            self.gateway.shared_sessions.clear("flight-portal", force=True)
+
+    def test_api_machine_session_status_reads_the_same_central_session(self) -> None:
         with urllib.request.urlopen(
-            f"{self.base_url}/apps/http-flight-stats-helper/api/status",
+            f"{self.base_url}/api-docs/api/universal-query/v1/sessions",
             timeout=10,
         ) as response:
-            self.assertEqual(response.status, 200)
-            self.assertIn("session", json.loads(response.read().decode("utf-8")))
-        request = urllib.request.Request(
-            f"{self.base_url}/apps/http-flight-stats-helper/api/session/verify",
-            data=json.dumps({"credentials": ""}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with self.assertRaises(urllib.error.HTTPError) as error:
-            urllib.request.urlopen(request, timeout=10)
-        self.assertEqual(error.exception.code, 400)
-        api_docs_request = urllib.request.Request(
-            f"{self.base_url}/api-docs/api/session",
-            data=json.dumps({"systemId": "", "credentials": ""}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with self.assertRaises(urllib.error.HTTPError) as api_docs_error:
-            urllib.request.urlopen(api_docs_request, timeout=10)
-        self.assertEqual(api_docs_error.exception.code, 400)
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertTrue(payload["ok"])
+        self.assertIn("flight-portal", payload["sessions"])
+        self.assertIn("keepAlive", payload["sessions"]["flight-portal"])
 
     def test_other_client_shares_pages_and_can_take_over_without_runtime_restart(self) -> None:
         self.lease.takeover("10.0.0.99", "another-tool")

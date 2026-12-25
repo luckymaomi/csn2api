@@ -10,6 +10,7 @@ from urllib.parse import unquote, urlsplit
 from .backend import request_backend
 from .lan_assets import RUNTIME_CSS, RUNTIME_JS
 from .lease import AccessLease
+from .shared_sessions import SharedSessions
 from .supervisor import RuntimeSupervisor
 
 
@@ -33,6 +34,8 @@ def create_gateway_server(
     port: int,
 ) -> ThreadingHTTPServer:
     static_root = dist_root.resolve()
+    shared_sessions = SharedSessions(supervisor)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "csn2api-lan/1"
 
@@ -56,6 +59,13 @@ def create_gateway_server(
             if parsed.path.startswith("/__runtime__/"):
                 self._runtime(parsed.path)
                 return
+            if parsed.path == "/session-manager":
+                self._redirect("/session-manager/")
+                return
+            if parsed.path.startswith("/session-manager/"):
+                relative = parsed.path.removeprefix("/session-manager/") or "index.html"
+                self._static(f"/tool/app/session-manager/{relative}")
+                return
             if parsed.path == "/api-docs":
                 self._redirect("/api-docs/")
                 return
@@ -65,7 +75,22 @@ def create_gateway_server(
             route = self._target_route(parsed.path)
             if route is not None:
                 entry, backend_path = route
-                self._proxy(entry, backend_path, parsed.query)
+                if self._is_session_route(entry, backend_path, self.command):
+                    self._json({"error": "请使用统一会话管理页管理当前系统登录"}, HTTPStatus.CONFLICT)
+                    return
+                body = self._read_body()
+                if entry != "api-docs" and self.command == "POST" and self._has_credentials(body):
+                    self._json({"error": "工作台不接收独立 Cookie，请在统一会话管理页验证登录"}, HTTPStatus.CONFLICT)
+                    return
+                if entry != "api-docs" and backend_path.startswith("/api/") and self.command == "POST":
+                    target = supervisor.targets[entry]
+                    if (
+                        backend_path not in {"/api/stop", "/api/reset"}
+                        and shared_sessions.session_status(target.system_id).get("ready") is not True
+                    ):
+                        self._json({"error": "请先到统一会话管理页验证当前系统登录"}, HTTPStatus.UNAUTHORIZED)
+                        return
+                self._proxy(entry, backend_path, parsed.query, body)
                 return
             if self.command != "GET":
                 self._json({"error": "接口不存在"}, HTTPStatus.NOT_FOUND)
@@ -83,11 +108,40 @@ def create_gateway_server(
                 return None
             return entry, "/" + child_path
 
-        def _proxy(self, entry: str, backend_path: str, query: str) -> None:
+        @staticmethod
+        def _is_session_route(entry: str, backend_path: str, method: str) -> bool:
+            if entry == "api-docs":
+                if backend_path == "/api/universal-query/v1/sessions" and method == "GET":
+                    return False
+                return (
+                    backend_path in {"/api/session", "/api/credentials"}
+                    or backend_path == "/api/universal-query/v1/sessions"
+                    or backend_path.startswith("/api/universal-query/v1/sessions/")
+                )
+            return backend_path == "/api/session" or backend_path.startswith("/api/session/")
+
+        def _read_body(self) -> bytes | None:
+            content_length = int(self.headers.get("Content-Length", "0") or 0)
+            return self.rfile.read(content_length) if content_length else None
+
+        @staticmethod
+        def _has_credentials(body: bytes | None) -> bool:
+            if not body:
+                return False
+            try:
+                payload = json.loads(body.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return False
+            if not isinstance(payload, dict):
+                return False
+            return any(
+                str(payload.get(field, "") or "").strip()
+                for field in ("credentials", "credential", "credentialText")
+            )
+
+        def _proxy(self, entry: str, backend_path: str, query: str, body: bytes | None) -> None:
             with supervisor.lock:
                 lease.observe(self.client_address[0], entry, busy=supervisor.busy())
-                content_length = int(self.headers.get("Content-Length", "0") or 0)
-                body = self.rfile.read(content_length) if content_length else None
                 headers = {
                     name: value
                     for name, value in self.headers.items()
@@ -112,8 +166,28 @@ def create_gateway_server(
                     (value for name, value in response_headers if name.lower() == "content-type"),
                     "",
                 )
+                if entry != "api-docs" and backend_path == "/api/status" and status == HTTPStatus.OK:
+                    try:
+                        snapshot = json.loads(content.decode("utf-8"))
+                        target = supervisor.targets[entry]
+                        session = shared_sessions.session_status(target.system_id)
+                        snapshot["session"] = {
+                            "verified": session.get("ready") is True,
+                            "verifiedAt": session.get("verifiedAt", ""),
+                            "cookieCount": session.get("cookieCount", 0),
+                            "identity": session.get("identity"),
+                            "keepAlive": session.get("keepAlive", {}),
+                        }
+                        if session.get("ready") is not True:
+                            snapshot["canRun"] = False
+                            snapshot["canRunArea"] = False
+                            snapshot["message"] = "请先到统一 Cookie 管理验证当前系统登录"
+                        content = json.dumps(snapshot, ensure_ascii=False).encode("utf-8")
+                    except (UnicodeDecodeError, json.JSONDecodeError, TypeError):
+                        pass
                 if "text/html" in content_type and status == HTTPStatus.OK:
-                    content = self._inject_runtime(content)
+                    system_id = supervisor.targets[entry].system_id if entry != "api-docs" else ""
+                    content = self._inject_runtime(content, system_id)
                 self.send_response(status)
                 for name, value in response_headers:
                     if name.lower() not in HOP_BY_HOP_HEADERS | {"content-length"}:
@@ -128,6 +202,26 @@ def create_gateway_server(
                 return
             if path == "/__runtime__/client.css" and self.command == "GET":
                 self._bytes(RUNTIME_CSS.encode("utf-8"), "text/css; charset=utf-8")
+                return
+            if path == "/__runtime__/sessions" and self.command == "GET":
+                self._json({"systems": shared_sessions.systems(), "sessions": shared_sessions.statuses()})
+                return
+            if path == "/__runtime__/credentials" and self.command in {"GET", "POST"}:
+                body = None
+                if self.command == "POST":
+                    content_length = int(self.headers.get("Content-Length", "0") or 0)
+                    body = self.rfile.read(content_length) if content_length else b"{}"
+                status, result = shared_sessions.request(self.command, body)
+                self._json(result, HTTPStatus(status))
+                return
+            if path.startswith("/__runtime__/sessions/") and self.command == "DELETE":
+                system_id = unquote(path.removeprefix("/__runtime__/sessions/"))
+                try:
+                    self._json({"sessions": shared_sessions.clear(system_id).get("sessions", {})})
+                except RuntimeError as error:
+                    self._json({"error": str(error)}, HTTPStatus.CONFLICT)
+                except Exception as error:
+                    self._json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
                 return
             if path == "/__runtime__/status" and self.command == "GET":
                 self._json(self._runtime_status())
@@ -185,8 +279,12 @@ def create_gateway_server(
             self._bytes(content, mime)
 
         @staticmethod
-        def _inject_runtime(content: bytes) -> bytes:
-            head = b'<script>window.Csn2ApiRuntime={mode:"lan"};</script>\n<link rel="stylesheet" href="/__runtime__/client.css">\n</head>'
+        def _inject_runtime(content: bytes, system_id: str = "") -> bytes:
+            config = json.dumps({"mode": "lan", "systemId": system_id}, ensure_ascii=True)
+            head = (
+                f"<script>window.Csn2ApiRuntime={config};</script>\n"
+                '<link rel="stylesheet" href="/__runtime__/client.css">\n</head>'
+            ).encode("utf-8")
             body = b'<script src="/__runtime__/client.js"></script>\n</body>'
             content = content.replace(b"</head>", head, 1)
             return content.replace(b"</body>", body, 1)
@@ -219,6 +317,7 @@ def create_gateway_server(
 
     server = ThreadingHTTPServer((host, port), Handler)
     server.daemon_threads = True
+    server.shared_sessions = shared_sessions  # type: ignore[attr-defined]
     return server
 
 
