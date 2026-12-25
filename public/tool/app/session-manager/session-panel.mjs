@@ -53,15 +53,10 @@ export async function mountSessionPanel(root, options = {}) {
     const panel = fragment.querySelector(".system-section");
     const systemId = String(system.id || "");
     panel.dataset.systemId = systemId;
-    panel.querySelector("[data-short-name]").textContent = String(system.shortName || systemId);
     panel.querySelector("[data-system-name]").textContent = String(system.name || systemId);
 
-    const label = panel.querySelector("[data-input-label]");
     const input = panel.querySelector("[data-credentials]");
-    const inputId = `credentials-${systemId}`;
-    label.textContent = String(system.credentialInputLabel || "Cookie Header 或 Copy as cURL");
-    label.htmlFor = inputId;
-    input.id = inputId;
+    input.id = `credentials-${systemId}`;
     input.placeholder = String(system.credentialPlaceholder || "粘贴完整 Cookie Header 或 Copy as cURL");
     input.rows = mode === "rail" ? 5 : 7;
 
