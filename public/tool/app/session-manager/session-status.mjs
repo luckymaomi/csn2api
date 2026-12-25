@@ -24,9 +24,9 @@ export function countdownFor(timers, systemId, status) {
 
 export function sessionPresentation(status) {
   const keepAlive = status?.keepAlive || {};
-  if (status?.error) return { state: "error", title: "凭据载入失败", detail: status.error };
+  if (status?.error) return { state: "error", title: "账号注入失败", detail: status.error };
   if (keepAlive.state === "expired") {
-    return { state: "expired", title: "会话已掉线", detail: `最近心跳 ${timeLabel(keepAlive.lastCheckedAt)}` };
+    return { state: "expired", title: "心跳已中断", detail: `最近心跳 ${timeLabel(keepAlive.lastCheckedAt)}` };
   }
   if (keepAlive.state === "error") {
     return {
@@ -36,14 +36,13 @@ export function sessionPresentation(status) {
     };
   }
   if (status?.ready === true) {
-    const heartbeatOn = keepAlive.running === true && Number(keepAlive.nextIntervalSeconds || 0) > 0;
     return {
       state: "ready",
-      title: heartbeatOn ? "心跳运行中" : "会话已载入",
+      title: "心跳运行中",
       detail: `最近心跳 ${timeLabel(keepAlive.lastCheckedAt)} · 每 30-60 秒检查一次`,
     };
   }
-  return { state: "idle", title: "会话未载入", detail: "验证后启动心跳检查" };
+  return { state: "idle", title: "心跳未启动", detail: "注入账号后启动心跳" };
 }
 
 function hexToRgb(value) {

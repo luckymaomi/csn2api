@@ -67,15 +67,15 @@ function checkedTime(value) {
 export function renderSessionStatus(elements, status, systemName = "当前系统", countdown = null) {
     const keepAlive = status?.keepAlive || {};
     const identity = status?.identity || {};
-    let statusText = "会话未载入";
-    let detailText = "验证后启动心跳检查";
+    let statusText = "心跳未启动";
+    let detailText = "注入账号后启动心跳";
     let visualState = "idle";
     if (status?.error) {
-        statusText = "凭据载入失败";
+        statusText = "账号注入失败";
         detailText = String(status.error);
         visualState = "error";
     } else if (keepAlive.state === "expired") {
-        statusText = "会话已掉线";
+        statusText = "心跳已中断";
         detailText = `最近心跳 ${checkedTime(keepAlive.lastCheckedAt)}`;
         visualState = "expired";
     } else if (status?.ready && keepAlive.state === "checking") {
@@ -87,8 +87,7 @@ export function renderSessionStatus(elements, status, systemName = "当前系统
         detailText = `${keepAlive.error || `连接${systemName}失败`}，将在下一轮重试`;
         visualState = "error";
     } else if (status?.ready) {
-        const heartbeatOn = keepAlive.running === true && Number(keepAlive.nextIntervalSeconds || 0) > 0;
-        statusText = heartbeatOn ? "心跳运行中" : "会话已载入";
+        statusText = "心跳运行中";
         detailText = `最近心跳 ${checkedTime(keepAlive.lastCheckedAt)} · 每 30-60 秒检查一次`;
         visualState = "healthy";
     }

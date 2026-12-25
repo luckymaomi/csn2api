@@ -84,7 +84,7 @@ describe("API docs delivery", () => {
     modules.forEach((name) => assertJavaScriptSyntax(`${root}/${name}`));
     const app = readFileSync(`${root}/app.mjs`, "utf8");
     expect(app).toContain("setInterval(refreshSessionStatus, 3000)");
-    expect(readFileSync(`${root}/ui-shell.mjs`, "utf8")).toContain("会话未载入");
+    expect(readFileSync(`${root}/ui-shell.mjs`, "utf8")).toContain("心跳未启动");
     expect(app).not.toContain("distributionFailures");
     expect(app).not.toContain("/__runtime__/credentials");
     expect(app).not.toContain('fetchJson("./api/session", { method: "DELETE" })');
@@ -119,7 +119,7 @@ describe("API docs delivery", () => {
     expect(shell).toContain("<details class=\"nav-module\"");
     expect(shell).toContain("system.id === \"oa\"");
     expect(shell).toContain("data-endpoint-id");
-    expect(shell).toContain("凭据载入失败");
+    expect(shell).toContain("账号注入失败");
     expect(shell).not.toContain("员工号未识别");
   });
 });
