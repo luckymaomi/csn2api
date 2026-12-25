@@ -124,7 +124,7 @@ export async function mountSessionPanel(root, options = {}) {
       input.value = "";
       renderStatus(panel, timers, states.get(panel.dataset.systemId));
       if (failed) throw new Error(failed.error || "账号注入失败");
-      showNotice(`${panel.querySelector("[data-system-name]").textContent} 账号已载入`);
+      showNotice(`${panel.querySelector("[data-system-name]").textContent} 账号已注入`);
     } catch (error) {
       showNotice(error.message || String(error), true);
     } finally {

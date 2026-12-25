@@ -97,14 +97,14 @@ export function renderSessionStatus(elements, status, systemName = "当前系统
     if (elements.sessionState) elements.sessionState.textContent = statusText;
     if (elements.sessionDetail) elements.sessionDetail.textContent = detailText;
     const identityText = status?.ready && identity.name && identity.staffNumber
-        ? `账号已载入 ${identity.name}(${identity.staffNumber})`
+        ? `账号已注入 ${identity.name}(${identity.staffNumber})`
         : status?.ready && identity.name
-            ? `账号已载入 ${identity.name}`
+            ? `账号已注入 ${identity.name}`
             : status?.ready && identity.staffNumber
-                ? `账号已载入 (${identity.staffNumber})`
+                ? `账号已注入 (${identity.staffNumber})`
                 : status?.ready
-                    ? "账号已载入"
-                    : "账号未载入";
+                    ? "账号已注入"
+                    : "账号未注入";
     if (elements.credentialIdentity) elements.credentialIdentity.textContent = identityText;
     if (elements.sessionIdentity) elements.sessionIdentity.textContent = identityText;
     const ring = elements.keepAliveRing;

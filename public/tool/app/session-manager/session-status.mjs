@@ -79,18 +79,18 @@ export function setRingProgress(ring, ratio) {
 export function identityText(status) {
   const identity = status?.identity || {};
   if (status?.ready && identity.name && identity.staffNumber) {
-    return `账号已载入 ${identity.name}(${identity.staffNumber})`;
+    return `账号已注入 ${identity.name}(${identity.staffNumber})`;
   }
   if (status?.ready && identity.name) {
-    return `账号已载入 ${identity.name}`;
+    return `账号已注入 ${identity.name}`;
   }
   if (status?.ready && identity.staffNumber) {
-    return `账号已载入 (${identity.staffNumber})`;
+    return `账号已注入 (${identity.staffNumber})`;
   }
   if (status?.ready === true) {
-    return "账号已载入";
+    return "账号已注入";
   }
-  return "账号未载入";
+  return "账号未注入";
 }
 
 export function renderStatus(panel, timers, status) {
