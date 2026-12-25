@@ -137,7 +137,7 @@ a:focus-visible {
 
 .session-toast {
     position: fixed;
-    top: 88px;
+    top: 108px;
     left: 50%;
     z-index: 10050;
     max-width: min(420px, calc(100vw - 32px));
