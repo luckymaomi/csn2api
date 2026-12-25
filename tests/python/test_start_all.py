@@ -505,7 +505,7 @@ class LanGatewayTests(unittest.TestCase):
 
     def test_every_discovered_page_loads_its_complete_local_asset_graph(self) -> None:
         manifest = json.loads((self.dist_root / "runtime-tools.json").read_text(encoding="utf-8"))
-        pages = [("首页", "/"), ("API 文档", "/api-docs/"), ("统一会话管理", "/session-manager/")]
+        pages = [("首页", "/"), ("API 文档", "/api-docs/")]
         pages.extend(
             (str(item["entry"]), f'/apps/{item["entry"]}/')
             for item in manifest["tools"]
@@ -661,7 +661,7 @@ class LanGatewayTests(unittest.TestCase):
                 workbench_status = json.loads(response.read().decode("utf-8"))
             self.assertTrue(workbench_status["session"]["verified"])
             self.assertEqual(workbench_status["phase"], "credentials_ready")
-            self.assertEqual(workbench_status["message"], "登录状态由统一会话管理维护")
+            self.assertEqual(workbench_status["message"], "登录已验证")
             detail_client.keepalive.start(lambda: None)
             stats_client.keepalive.start(lambda: None)
             self.assertEqual(keepalive.starts, 1)

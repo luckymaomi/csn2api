@@ -6,6 +6,7 @@ import { tools } from "./tools-data";
 const homepageStateLabels: Record<ToolHomepageState, string> = {
     enabled: "已启用",
     beta: "Beta 测试",
+    paused: "暂停使用",
     cooling: "冷却中"
 };
 
@@ -19,7 +20,8 @@ bindRuntimeLinks();
 renderToolList(tools);
 
 function bindRuntimeLinks(): void {
-    if (window.Csn2ApiRuntime?.mode === "lan" && apiDocsLink instanceof HTMLAnchorElement) {
+    if (window.Csn2ApiRuntime?.mode !== "lan") return;
+    if (apiDocsLink instanceof HTMLAnchorElement) {
         apiDocsLink.href = "/api-docs/";
     }
 }
@@ -52,7 +54,7 @@ function renderToolList(rows: ToolItem[]): void {
 
 function renderToolListItem(item: ToolItem): string {
     const state = item.homepageState || "enabled";
-    const enabled = state === "enabled" || state === "beta";
+    const enabled = state === "enabled" || state === "beta" || state === "paused";
     const stateLabel = homepageStateLabels[state];
     const content = `
         <div class="tool-card-heading">

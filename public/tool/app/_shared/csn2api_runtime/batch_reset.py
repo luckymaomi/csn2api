@@ -10,7 +10,7 @@ from typing import Any
 def reset_message(*, verified: bool) -> str:
     if verified:
         return "本页任务已重置，可重新上传或粘贴后继续"
-    return "本页任务已重置；请先到统一会话管理验证登录"
+    return "本页任务已重置；登录未验证"
 
 
 def apply_batch_reset(

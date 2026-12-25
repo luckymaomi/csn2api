@@ -16,24 +16,20 @@ describe("API docs delivery", () => {
     expect(toolCatalog).toContain('entry: "http-qualification-query-helper"');
   });
 
-  it("presents cross-system cookie management and the documented API entries", () => {
+  it("presents the documented API entries and session status without a separate session-manager link", () => {
     const html = readFileSync(`${root}/index.html`, "utf8");
-    expect(html).toContain("Cookie 管理");
-    expect(html).toContain('id="sessionPanels"');
+    expect(html).not.toContain('href="../session-manager/index.html"');
     expect(html).toContain('id="sendRequestButton"');
     expect(html).toContain('id="exportMarkdownButton"');
-    expect(html).toContain('id="importCookiesButton"');
-    expect(html).toContain('id="exportCookiesButton"');
     expect(html).toContain('data-response-view="table"');
     expect(html).toContain('data-response-view="json"');
     expect(html).toContain('data-response-view="raw"');
     expect(html).toContain('data-response-view="headers"');
     const app = readFileSync(`${root}/app.mjs`, "utf8");
-    expect(app).toContain('data-session-panel');
-    expect(app).toContain("state.systems.map");
-    expect(app).toContain('data-session-action="load"');
-    expect(app).toContain('data-session-action="clear"');
-    expect(app).toContain('data-session-action="copy"');
+    expect(app).toContain("refreshSessionStatus");
+    expect(app).toContain("renderSessionStatus");
+    expect(html).toContain('id="sessionState"');
+    expect(html).toContain('id="sessionDetail"');
   });
 
   it("keeps the current business catalogs and v2 request roles", () => {
@@ -44,7 +40,7 @@ describe("API docs delivery", () => {
       "飞行人员信息查询接口",
       "OA 公文已阅接口",
       "SOC 随机置位申请接口",
-      "CAAC 飞行员信息接口"
+      "菊芳飞行员信息接口"
     ]));
     expect(index.systems.map((system: { id: string }) => system.id)).toEqual(["flight-portal", "oa", "soc", "caac-fsop"]);
     expect(index.systems[0].navigationUrl).toBe("https://ieb.csair.com/index/index");
@@ -88,11 +84,7 @@ describe("API docs delivery", () => {
     modules.forEach((name) => assertJavaScriptSyntax(`${root}/${name}`));
     const app = readFileSync(`${root}/app.mjs`, "utf8");
     expect(app).toContain("setInterval(refreshSessionStatus, 3000)");
-    expect(app).toContain("Cookie 已验证");
-    expect(app).toContain('fetchJson("./api/credentials")');
-    expect(app).toContain("refreshSharedCredentials");
-    expect(app).toContain("仅用于当前 API 文档进程");
-    expect(app).toContain('body: JSON.stringify({ systemId, credentials })');
+    expect(readFileSync(`${root}/ui-shell.mjs`, "utf8")).toContain("会话未载入");
     expect(app).not.toContain("distributionFailures");
     expect(app).not.toContain("/__runtime__/credentials");
     expect(app).not.toContain('fetchJson("./api/session", { method: "DELETE" })');
@@ -127,7 +119,7 @@ describe("API docs delivery", () => {
     expect(shell).toContain("<details class=\"nav-module\"");
     expect(shell).toContain("system.id === \"oa\"");
     expect(shell).toContain("data-endpoint-id");
-    expect(shell).toContain("Cookie 验证失败");
+    expect(shell).toContain("凭据载入失败");
     expect(shell).not.toContain("员工号未识别");
   });
 });

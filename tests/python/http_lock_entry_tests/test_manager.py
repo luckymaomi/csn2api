@@ -122,7 +122,7 @@ class HttpLockEntryManagerTest(unittest.TestCase):
                     "identity": {"staffNumber": "900001", "name": "测试用户"},
                 }
                 manager._state["phase"] = "credentials_ready"
-                manager._state["message"] = "登录状态由统一会话管理维护"
+                manager._state["message"] = "登录已验证"
                 blocked = manager.snapshot()
                 self.assertTrue(blocked["canLoadTypes"])
                 self.assertFalse(blocked["canCheckData"])

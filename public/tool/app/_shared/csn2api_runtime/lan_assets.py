@@ -12,7 +12,7 @@ RUNTIME_JS = """
 (() => {
   const bar = document.createElement("div");
   bar.className = "csn2api-runtime-strip";
-  bar.innerHTML = '<span data-lease-status>正在读取当前使用状态</span><span data-session-status hidden></span><div class="csn2api-runtime-actions"><a href="/session-manager/">统一会话管理</a><a href="/api-docs/" data-api-docs-link>API 文档</a><button type="button" data-lease-action>读取中</button></div>';
+  bar.innerHTML = '<span data-lease-status>正在读取当前使用状态</span><span data-session-status hidden></span><div class="csn2api-runtime-actions"><a href="/api-docs/" data-api-docs-link>API 文档</a><button type="button" data-lease-action>读取中</button></div>';
   document.body.prepend(bar);
   if (window.location.pathname.startsWith("/api-docs/")) bar.querySelector("[data-api-docs-link]")?.remove();
   const runtime = window.Csn2ApiRuntime || { mode: "lan" };

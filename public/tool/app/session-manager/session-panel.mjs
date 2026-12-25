@@ -1,0 +1,228 @@
+/** Mount unified-session UI into a prepared panel shell. */
+
+import {
+  clearSystemSession,
+  fetchCredentialBundle,
+  fetchSessionSnapshot,
+  importCredentialBundle,
+  verifySystemCredentials,
+} from "./session-api.mjs";
+import { renderStatus } from "./session-status.mjs";
+import { getSystemSectionTemplate } from "./session-template.mjs";
+
+/**
+ * @param {HTMLElement} root panel shell with toolbar / notice / list hooks
+ * @param {{ mode?: "rail" | "page" }} [options]
+ */
+export async function mountSessionPanel(root, options = {}) {
+  const mode = options.mode === "page" ? "page" : "rail";
+  const list = root.querySelector("[data-system-list]");
+  const notice = root.querySelector("[data-notice]");
+  const fileInput = root.querySelector("[data-bundle-file]");
+  const importButton = root.querySelector('[data-action-global="import"]');
+  const exportButton = root.querySelector('[data-action-global="export"]');
+  if (!(list instanceof HTMLElement)) {
+    throw new Error("会话面板缺少列表容器");
+  }
+
+  const template = await getSystemSectionTemplate();
+  root.dataset.mode = mode;
+
+  const states = new Map();
+  const timers = new Map();
+  let noticeTimer = 0;
+
+  function showNotice(message, error = false) {
+    if (!(notice instanceof HTMLElement)) return;
+    notice.textContent = message;
+    notice.dataset.state = error ? "error" : "info";
+    notice.hidden = false;
+    window.clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => {
+      notice.hidden = true;
+    }, 7000);
+  }
+
+  function markExpanded(panel) {
+    panel.classList.add("is-expanded");
+    panel.querySelector("[data-toggle]")?.setAttribute("aria-expanded", "true");
+  }
+
+  function renderSystem(system, status) {
+    const fragment = template.content.cloneNode(true);
+    const panel = fragment.querySelector(".system-section");
+    const systemId = String(system.id || "");
+    panel.dataset.systemId = systemId;
+    panel.querySelector("[data-short-name]").textContent = String(system.shortName || systemId);
+    panel.querySelector("[data-system-name]").textContent = String(system.name || systemId);
+
+    const label = panel.querySelector("[data-input-label]");
+    const input = panel.querySelector("[data-credentials]");
+    const inputId = `credentials-${systemId}`;
+    label.textContent = String(system.credentialInputLabel || "Cookie Header 或 Copy as cURL");
+    label.htmlFor = inputId;
+    input.id = inputId;
+    input.placeholder = String(system.credentialPlaceholder || "粘贴完整 Cookie Header 或 Copy as cURL");
+    input.rows = mode === "rail" ? 5 : 7;
+
+    const steps = panel.querySelector("[data-credential-steps]");
+    steps.replaceChildren();
+    for (const step of system.credentialSteps || []) {
+      const item = document.createElement("li");
+      item.textContent = String(step);
+      steps.append(item);
+    }
+    const note = panel.querySelector("[data-credential-note]");
+    const noteText = String(system.credentialNote || "").trim();
+    if (note instanceof HTMLElement) {
+      note.textContent = noteText;
+      note.hidden = !noteText;
+    }
+
+    markExpanded(panel);
+    list.append(fragment);
+    states.set(systemId, status || { ready: false });
+    renderStatus(panel, timers, states.get(systemId));
+  }
+
+  function renderAll(systems, sessions) {
+    list.replaceChildren();
+    for (const system of systems) renderSystem(system, sessions?.[system.id]);
+  }
+
+  function refreshStatus() {
+    for (const panel of list.querySelectorAll(".system-section")) {
+      renderStatus(panel, timers, states.get(panel.dataset.systemId));
+    }
+  }
+
+  async function loadStatuses() {
+    const payload = await fetchSessionSnapshot();
+    if (!list.childElementCount) renderAll(payload.systems || [], payload.sessions || {});
+    else {
+      for (const [systemId, status] of Object.entries(payload.sessions || {})) {
+        states.set(systemId, status);
+      }
+      refreshStatus();
+    }
+  }
+
+  async function verify(panel) {
+    const input = panel.querySelector("[data-credentials]");
+    const credentials = input.value.trim();
+    if (!credentials) {
+      showNotice("请粘贴 Cookie Header 或完整 Copy as cURL", true);
+      input.focus();
+      return;
+    }
+    const button = panel.querySelector('[data-action="verify"]');
+    button.disabled = true;
+    try {
+      const result = await verifySystemCredentials(panel.dataset.systemId, credentials);
+      const failed = (result.failed || []).find((item) => item.systemId === panel.dataset.systemId);
+      states.set(panel.dataset.systemId, result.sessions?.[panel.dataset.systemId] || { ready: false });
+      input.value = "";
+      renderStatus(panel, timers, states.get(panel.dataset.systemId));
+      if (failed) throw new Error(failed.error || "Cookie 验证失败");
+      showNotice(`${panel.querySelector("[data-system-name]").textContent} Cookie 已验证`);
+    } catch (error) {
+      showNotice(error.message || String(error), true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function clearSession(panel) {
+    try {
+      const systemId = panel.dataset.systemId;
+      const result = await clearSystemSession(systemId);
+      states.set(systemId, result.sessions?.[systemId] || { ready: false });
+      panel.querySelector("[data-credentials]").value = "";
+      renderStatus(panel, timers, states.get(systemId));
+      showNotice(`${panel.querySelector("[data-system-name]").textContent} 会话已清除`);
+    } catch (error) {
+      showNotice(error.message || String(error), true);
+    }
+  }
+
+  async function copyCredential(panel) {
+    try {
+      const bundle = await fetchCredentialBundle();
+      const credential = bundle.systems.find((item) => item.systemId === panel.dataset.systemId)?.credentials;
+      if (!credential) throw new Error("当前入口没有可复制的有效 Cookie");
+      await navigator.clipboard.writeText(credential);
+      showNotice("Cookie 已复制到剪贴板");
+    } catch (error) {
+      showNotice(error.message || "复制失败，请检查剪贴板权限", true);
+    }
+  }
+
+  async function importBundle(file) {
+    try {
+      const result = await importCredentialBundle(JSON.parse(await file.text()));
+      for (const [systemId, status] of Object.entries(result.sessions || {})) states.set(systemId, status);
+      refreshStatus();
+      const failed = result.failed || [];
+      showNotice(
+        failed.length
+          ? `已导入 ${result.imported?.length || 0} 个入口，${failed.length} 个失败：${failed
+              .map((item) => item.systemId)
+              .join("、")}`
+          : `已导入 ${result.imported?.length || 0} 个入口 Cookie`,
+        failed.length > 0,
+      );
+    } catch (error) {
+      showNotice(error.message || "Cookie 文件无法读取", true);
+    } finally {
+      if (fileInput) fileInput.value = "";
+    }
+  }
+
+  async function exportBundle() {
+    try {
+      const bundle = await fetchCredentialBundle();
+      const file = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(file);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `csn2api-cookies-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      showNotice(`已导出 ${bundle.systems.length} 个入口 Cookie`);
+    } catch (error) {
+      showNotice(error.message || String(error), true);
+    }
+  }
+
+  list.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const panel = button.closest(".system-section");
+    if (button.dataset.action === "verify") await verify(panel);
+    else if (button.dataset.action === "clear") await clearSession(panel);
+    else if (button.dataset.action === "copy") await copyCredential(panel);
+    else if (button.dataset.action === "paste") {
+      try {
+        panel.querySelector("[data-credentials]").value = await navigator.clipboard.readText();
+        panel.querySelector("[data-credentials]").focus();
+      } catch {
+        showNotice("无法读取剪贴板，请在输入框中粘贴", true);
+      }
+    }
+  });
+
+  importButton?.addEventListener("click", () => fileInput?.click());
+  exportButton?.addEventListener("click", () => {
+    void exportBundle();
+  });
+  fileInput?.addEventListener("change", () => {
+    if (fileInput.files?.[0]) void importBundle(fileInput.files[0]);
+  });
+
+  void loadStatuses().catch((error) => showNotice(error.message || String(error), true));
+  window.setInterval(() => {
+    refreshStatus();
+    void loadStatuses().catch(() => {});
+  }, 5000);
+  window.setInterval(refreshStatus, 1000);
+}

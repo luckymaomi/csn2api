@@ -3,13 +3,15 @@
 }
 
 html {
+    height: 100%;
     min-width: 320px;
     background: var(--soft-bg);
 }
 
 body {
-    min-height: 100vh;
+    height: 100%;
     margin: 0;
+    overflow: hidden;
     background: var(--soft-bg);
     color: var(--soft-ink);
     font-family: Aptos, "Microsoft YaHei UI", "Segoe UI", sans-serif;
@@ -228,16 +230,27 @@ body.is-gated {
     white-space: nowrap;
 }
 
+/*
+ * Homepage shell contract:
+ * 1. page-shell fills the viewport
+ * 2. header stays fixed height
+ * 3. home-workspace takes the remaining height
+ * 4. left session list and right tool list scroll inside that shared height
+ */
 .page-shell {
+    display: flex;
+    flex-direction: column;
     width: min(1500px, 100%);
+    height: 100%;
+    min-height: 0;
     margin: 0 auto;
-    padding: 24px 24px 56px;
+    padding: 24px;
 }
 
 .command-bar {
-    position: sticky;
-    top: 16px;
+    position: relative;
     z-index: 20;
+    flex: 0 0 auto;
     display: flex;
     min-height: 72px;
     align-items: center;
@@ -347,14 +360,66 @@ body.is-gated {
     outline-offset: 3px;
 }
 
-#toolsView {
-    padding-top: 44px;
+.page-shell > main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.home-workspace {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.28fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 22px;
+    align-items: stretch;
+    min-height: 0;
+    margin-top: 28px;
+    overflow: hidden;
+}
+
+/* Left and right are peer frames: same outer height, scroll inside. */
+.home-session-rail,
+.home-tools-pane {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 16px;
+    overflow: hidden;
+    border: 2px solid var(--soft-border);
+    background: var(--soft-surface);
+    box-shadow: var(--hard-shadow-medium);
+}
+
+.home-session-rail .session-panel {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+}
+
+.home-tools-pane .tool-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    align-content: start;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.home-tools-pane .tool-list::-webkit-scrollbar {
+    width: 0;
+    height: 0;
 }
 
 .tool-list {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
 }
 
 .tool-card {
@@ -492,6 +557,18 @@ body.is-gated {
     color: var(--soft-beta);
 }
 
+.is-paused {
+    --card-accent: var(--soft-surface-muted);
+}
+
+.is-paused .tool-state-label {
+    color: var(--soft-cooling);
+}
+
+.is-paused.is-enabled .tool-status-switch span {
+    background: var(--soft-cooling);
+}
+
 .is-cooling {
     --card-accent: var(--soft-surface-muted);
 }
@@ -549,14 +626,50 @@ body.is-gated {
 }
 
 @media (max-width: 1180px) {
-    .tool-list {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+    .home-workspace {
+        grid-template-columns: minmax(300px, 0.95fr) minmax(0, 1.2fr);
     }
 }
 
 @media (max-width: 920px) {
+    html,
+    body {
+        height: auto;
+        overflow: auto;
+    }
+
+    .page-shell {
+        height: auto;
+    }
+
+    .page-shell > main,
+    .home-workspace {
+        flex: none;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .home-workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+        align-items: start;
+    }
+
+    .home-session-rail,
+    .home-tools-pane {
+        height: auto;
+        overflow: visible;
+    }
+
+    .home-session-rail .session-panel,
+    .home-session-rail .session-panel[data-mode="rail"] .session-system-list,
+    .home-tools-pane .tool-list {
+        flex: none;
+        overflow: visible;
+    }
+
     .tool-list {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

@@ -180,7 +180,7 @@ export function buildPythonExample(record, supplied) {
 
 const roleLabels = {
     validation: "会话验证",
-    identity: "当前使用人",
+    identity: "当前使用账号",
     keepAlive: "后台保活",
     primary: "主请求",
     prerequisite: "前置请求",

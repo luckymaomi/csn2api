@@ -151,7 +151,7 @@ class RunManager:
             if self._is_running():
                 raise RuntimeError("录入运行中，不能重新加载锁班类型")
             if not self._state["session"]["verified"]:
-                raise PortalSessionExpired("请先到统一会话管理页验证当前系统登录")
+                raise PortalSessionExpired("请先验证登录")
             self._state["phase"] = "loading_lock_types"
             self._state["message"] = "正在加载当前动态锁班类型"
             self._append_log("info", "正在读取门户锁班录入页动态类型")

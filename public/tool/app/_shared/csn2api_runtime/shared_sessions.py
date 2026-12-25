@@ -263,9 +263,9 @@ class SharedSessions:
         elif not ready and phase == "credentials_ready":
             state["phase"] = "waiting_credentials"
         state["message"] = (
-            "登录状态由统一会话管理维护"
+            "登录已验证"
             if ready
-            else "请到统一会话管理页验证当前系统登录"
+            else "登录未验证"
         )
 
     def _targets(self, system_id: str) -> list[object]:

@@ -76,11 +76,11 @@ def create_gateway_server(
             if route is not None:
                 entry, backend_path = route
                 if self._is_session_route(entry, backend_path, self.command):
-                    self._json({"error": "请使用统一会话管理页管理当前系统登录"}, HTTPStatus.CONFLICT)
+                    self._json({"error": "请先验证登录"}, HTTPStatus.CONFLICT)
                     return
                 body = self._read_body()
                 if entry != "api-docs" and self.command == "POST" and self._has_credentials(body):
-                    self._json({"error": "工作台不接收独立 Cookie，请在统一会话管理页验证登录"}, HTTPStatus.CONFLICT)
+                    self._json({"error": "工作台不接收独立 Cookie，请先验证登录"}, HTTPStatus.CONFLICT)
                     return
                 if entry != "api-docs" and backend_path.startswith("/api/") and self.command == "POST":
                     target = supervisor.targets[entry]
@@ -88,7 +88,7 @@ def create_gateway_server(
                         backend_path not in {"/api/stop", "/api/reset"}
                         and shared_sessions.session_status(target.system_id).get("ready") is not True
                     ):
-                        self._json({"error": "请先到统一会话管理页验证当前系统登录"}, HTTPStatus.UNAUTHORIZED)
+                        self._json({"error": "请先验证登录"}, HTTPStatus.UNAUTHORIZED)
                         return
                 self._proxy(entry, backend_path, parsed.query, body)
                 return

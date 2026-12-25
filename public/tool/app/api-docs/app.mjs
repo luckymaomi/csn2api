@@ -3,7 +3,6 @@ import {
     buildCurlExample,
     buildPythonExample,
     escapeHtml,
-    renderCookieDocument,
     renderEndpointDocument,
     renderModuleDocument
 } from "./catalog-view.mjs";
@@ -20,22 +19,19 @@ import {
     renderResponseError
 } from "./response-view.mjs";
 import { buildApiDocsMarkdown, downloadMarkdown } from "./markdown-export.mjs";
-import { downloadCredentialBundle, readCredentialBundleFile } from "./credential-file.mjs";
 import { createToast, renderEndpointNavigation, renderSessionStatus } from "./ui-shell.mjs";
 
 const state = {
     systems: [],
     modules: [],
     endpointRecords: new Map(),
-    selectedView: "cookie",
+    selectedView: "endpoint",
     selectedId: "",
     selectedModuleId: "",
     search: "",
     backendAvailable: false,
     activeExecution: null,
     sessions: new Map(),
-    savedCredentials: new Map(),
-    credentialDrafts: new Map(),
     options: new Map(),
     keepAliveTimers: new Map(),
     codeLanguage: "curl"
@@ -43,22 +39,15 @@ const state = {
 
 const elements = {
     endpointList: document.getElementById("systemNavigation"),
-    cookieNav: document.getElementById("cookieNav"),
     document: document.getElementById("endpointDocument"),
     search: document.getElementById("endpointSearch"),
     exportMarkdownButton: document.getElementById("exportMarkdownButton"),
-    importCookiesInput: document.getElementById("importCookiesInput"),
-    importCookiesButton: document.getElementById("importCookiesButton"),
-    exportCookiesButton: document.getElementById("exportCookiesButton"),
     themeToggle: document.getElementById("themeToggle"),
-    sessionPanel: document.getElementById("sessionPanel"),
-    sessionPanels: document.getElementById("sessionPanels"),
     endpointConsole: document.getElementById("endpointConsole"),
     endpointSessionLabel: document.getElementById("endpointSessionLabel"),
     sessionState: document.getElementById("sessionState"),
     sessionDetail: document.getElementById("sessionDetail"),
     sessionIdentity: document.getElementById("sessionIdentity"),
-    manageSessionButton: document.getElementById("manageSessionButton"),
     parameterForm: document.getElementById("parameterForm"),
     sendRequestButton: document.getElementById("sendRequestButton"),
     responseSection: document.getElementById("responseSection"),
@@ -146,7 +135,6 @@ function renderNavigation() {
         { view: state.selectedView, moduleId: state.selectedModuleId, endpointId: state.selectedId },
         state.search,
     );
-    elements.cookieNav?.classList.toggle("is-active", state.selectedView === "cookie");
 }
 
 function renderParameterForm() {
@@ -182,69 +170,11 @@ function renderCodeExample() {
 
 function renderDocument() {
     if (!(elements.document instanceof HTMLElement)) return;
-    if (state.selectedView === "cookie") {
-        elements.document.innerHTML = renderCookieDocument(state.systems, state.modules);
-    } else if (state.selectedView === "module") {
+    if (state.selectedView === "module") {
         const module = selectedModule();
         elements.document.innerHTML = renderModuleDocument(module, systemById(module?.systemId), state.modules);
     } else {
         elements.document.innerHTML = renderEndpointDocument(selectedRecord(), state.codeLanguage, collectParameters());
-    }
-}
-
-function hydrateSavedCredentials(bundle) {
-    state.savedCredentials.clear();
-    for (const item of bundle?.systems || []) {
-        setSavedCredentials(String(item.systemId || ""), String(item.credentials || ""));
-    }
-}
-
-async function refreshSharedCredentials() {
-    hydrateSavedCredentials(await fetchJson("./api/credentials"));
-}
-
-async function validateCredentials(systemId, credentials) {
-    return fetchJson("./api/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemId, credentials }),
-    });
-}
-
-async function exportCookies() {
-    try {
-        const bundle = await fetchJson("./api/credentials");
-        if (!bundle.systems?.length) throw new Error("当前没有可导出的有效 Cookie");
-        downloadCredentialBundle(bundle);
-        showToast(`已导出 ${bundle.systems.length} 个系统 Cookie`);
-    } catch (error) {
-        showToast(error.message || String(error), true);
-    }
-}
-
-async function importCookies(file) {
-    try {
-        elements.importCookiesButton.disabled = true;
-        const bundle = await readCredentialBundleFile(file);
-        const result = await fetchJson("./api/credentials", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(bundle),
-        });
-        applySessionStatuses(result.sessions);
-        hydrateSavedCredentials(result.bundle);
-        const failedCount = Array.isArray(result.failed) ? result.failed.length : 0;
-        showToast(
-            failedCount
-                ? `已导入 ${result.imported?.length || 0} 个系统，${failedCount} 个失败`
-                : `已导入 ${result.imported?.length || 0} 个系统 Cookie`,
-            failedCount > 0,
-        );
-    } catch (error) {
-        showToast(error.message || String(error), true);
-    } finally {
-        elements.importCookiesInput.value = "";
-        elements.importCookiesButton.disabled = !state.backendAvailable;
     }
 }
 
@@ -257,7 +187,6 @@ function applySessionStatus(systemId, status, notifyExpiry = false) {
         state.options.clear();
         if (notifyExpiry) showToast(`${systemById(systemId)?.name || systemId} Cookie 已失效`, true);
     }
-    if (!ready) setSavedCredentials(systemId, "");
     updateRuntimeControls();
 }
 
@@ -285,7 +214,6 @@ function currentKeepAliveCountdown(systemId) {
 }
 
 function refreshKeepAliveCountdowns() {
-    state.systems.forEach((system) => updateSessionPanel(system.id));
     const systemId = activeSystemId();
     const status = state.sessions.get(systemId) || null;
     renderSessionStatus({
@@ -301,97 +229,11 @@ function applySessionStatuses(statuses, notifyExpiry = false) {
     state.systems.forEach((system) => applySessionStatus(system.id, statuses?.[system.id] || null, notifyExpiry));
 }
 
-function setSavedCredentials(systemId, credentials) {
-    const value = String(credentials || "");
-    if (value) state.savedCredentials.set(systemId, value);
-    else state.savedCredentials.delete(systemId);
-    updateSessionPanel(systemId);
-}
-
-function renderSessionPanels() {
-    if (!(elements.sessionPanels instanceof HTMLElement)) return;
-    elements.sessionPanels.innerHTML = state.systems.map((system) => `
-        <section class="console-panel credential-section system-session-panel" data-session-panel data-system-id="${escapeHtml(system.id)}">
-            <div class="console-heading">
-                <div><span class="console-kicker">${escapeHtml(system.shortName || system.id)}</span><h2>${escapeHtml(system.name)} Cookie</h2></div>
-                <button class="text-button" type="button" data-session-action="clear" disabled>清除</button>
-            </div>
-            <label class="field-label" for="credential-${escapeHtml(system.id)}">${escapeHtml(system.credentialInputLabel || "Cookie Header 或 Copy as cURL")}</label>
-            <textarea id="credential-${escapeHtml(system.id)}" rows="8" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(system.credentialPlaceholder || "粘贴完整 Cookie Header 或 Copy as cURL")}" data-session-field="input" disabled></textarea>
-            <button class="primary-button full-button" type="button" data-session-action="load" disabled>验证 Cookie</button>
-            <div class="credential-status" data-session-field="status" data-state="idle">
-                <div class="keepalive-status-row">
-                    <div class="keepalive-ring" data-session-field="ring" hidden>
-                        <span data-session-field="countdown">--</span>
-                    </div>
-                    <div class="keepalive-status-copy">
-                        <strong data-session-field="status-text">Cookie 未验证</strong>
-                        <span class="session-identity" data-session-field="identity">当前使用人 未识别</span>
-                        <span data-session-field="status-detail">验证后每 30-60 秒自动检查一次</span>
-                    </div>
-                </div>
-            </div>
-            <div class="saved-credential-panel" data-session-field="saved-panel" hidden>
-                <div class="saved-credential-heading">
-                    <label class="field-label" for="saved-credential-${escapeHtml(system.id)}">当前页 Cookie</label>
-                    <button class="text-button" type="button" data-session-action="copy">复制</button>
-                </div>
-                <textarea id="saved-credential-${escapeHtml(system.id)}" class="saved-credential-text" rows="4" readonly spellcheck="false" data-session-field="saved-text"></textarea>
-                <span class="saved-credential-note">仅用于当前 API 文档进程</span>
-            </div>
-        </section>
-    `).join("");
-    state.systems.forEach((system) => updateSessionPanel(system.id));
-}
-
-function sessionPanelBySystem(systemId) {
-    if (!(elements.sessionPanels instanceof HTMLElement)) return null;
-    return [...elements.sessionPanels.querySelectorAll("[data-session-panel]")]
-        .find((panel) => panel.dataset.systemId === systemId) || null;
-}
-
-function sessionPanelElements(systemId) {
-    const panel = sessionPanelBySystem(systemId);
-    if (!panel) return null;
-    return {
-        panel,
-        credentialInput: panel.querySelector('[data-session-field="input"]'),
-        loadSessionButton: panel.querySelector('[data-session-action="load"]'),
-        clearSessionButton: panel.querySelector('[data-session-action="clear"]'),
-        credentialStatus: panel.querySelector('[data-session-field="status"]'),
-        credentialStatusText: panel.querySelector('[data-session-field="status-text"]'),
-        credentialStatusDetail: panel.querySelector('[data-session-field="status-detail"]'),
-        credentialIdentity: panel.querySelector('[data-session-field="identity"]'),
-        keepAliveRing: panel.querySelector('[data-session-field="ring"]'),
-        keepAliveCountdown: panel.querySelector('[data-session-field="countdown"]'),
-        savedCredentialPanel: panel.querySelector('[data-session-field="saved-panel"]'),
-        savedCredentialText: panel.querySelector('[data-session-field="saved-text"]'),
-    };
-}
-
-function updateSessionPanel(systemId) {
-    const panelElements = sessionPanelElements(systemId);
-    if (!panelElements) return;
-    const system = systemById(systemId) || { name: systemId };
-    const status = state.sessions.get(systemId) || null;
-    const ready = status?.ready === true;
-    const saved = state.savedCredentials.get(systemId) || "";
-    if (panelElements.credentialInput) panelElements.credentialInput.disabled = !state.backendAvailable;
-    if (panelElements.loadSessionButton) panelElements.loadSessionButton.disabled = !state.backendAvailable;
-    if (panelElements.clearSessionButton) panelElements.clearSessionButton.disabled = !state.backendAvailable || !ready;
-    if (panelElements.savedCredentialText) panelElements.savedCredentialText.value = saved;
-    if (panelElements.savedCredentialPanel) panelElements.savedCredentialPanel.hidden = !saved;
-    renderSessionStatus(panelElements, status, system.name, currentKeepAliveCountdown(systemId));
-}
-
 function updateRuntimeControls() {
     const systemId = activeSystemId();
     const system = systemById(systemId) || { name: systemId };
     const status = activeSessionStatus();
     const ready = status?.ready === true;
-    state.systems.forEach((item) => updateSessionPanel(item.id));
-    if (elements.importCookiesButton) elements.importCookiesButton.disabled = !state.backendAvailable;
-    if (elements.exportCookiesButton) elements.exportCookiesButton.disabled = !state.backendAvailable;
     if (elements.endpointSessionLabel) elements.endpointSessionLabel.textContent = `${system.name}会话`;
     renderSessionStatus({
         sessionState: elements.sessionState,
@@ -410,22 +252,7 @@ function updateRuntimeControls() {
 }
 
 function showSelectedView() {
-    const cookieSelected = state.selectedView === "cookie";
-    if (elements.sessionPanel) elements.sessionPanel.hidden = !cookieSelected;
     if (elements.endpointConsole) elements.endpointConsole.hidden = state.selectedView !== "endpoint";
-}
-
-function selectCookie(systemId = "") {
-    state.selectedView = "cookie";
-    state.selectedId = "";
-    state.selectedModuleId = "";
-    renderNavigation();
-    showSelectedView();
-    renderDocument();
-    updateRuntimeControls();
-    if (systemId && systemById(systemId)) {
-        window.requestAnimationFrame(() => sessionPanelBySystem(systemId)?.scrollIntoView({ block: "nearest" }));
-    }
 }
 
 function selectModule(moduleId) {
@@ -476,9 +303,7 @@ async function detectBackend() {
         const health = await fetchJson("./api/health");
         state.backendAvailable = health.available === true;
         if (!state.backendAvailable) throw new Error("本地执行器不可用");
-        state.credentialDrafts.clear();
         applySessionStatuses(health.sessions);
-        await refreshSharedCredentials();
         showToast("已连接本地执行器");
     } catch (_error) {
         state.backendAvailable = false;
@@ -494,52 +319,9 @@ async function refreshSessionStatus() {
         const health = await fetchJson("./api/health");
         state.backendAvailable = health.available === true;
         applySessionStatuses(health.sessions, true);
-        await refreshSharedCredentials();
     } catch (_error) {
         state.backendAvailable = false;
         applySessionStatuses(null);
-    }
-}
-
-async function loadSession(systemId) {
-    const panelElements = sessionPanelElements(systemId);
-    if (!state.backendAvailable || !(panelElements?.credentialInput instanceof HTMLTextAreaElement)) return;
-    const system = systemById(systemId);
-    try {
-        panelElements.loadSessionButton.disabled = true;
-        const payload = await validateCredentials(systemId, panelElements.credentialInput.value);
-        const { credentials, ...sessionStatus } = payload;
-        applySessionStatus(systemId, sessionStatus);
-        setSavedCredentials(systemId, credentials);
-        state.options.clear();
-        state.credentialDrafts.delete(systemId);
-        panelElements.credentialInput.value = "";
-        updateRuntimeControls();
-        showToast(`${system?.name || systemId} Cookie 已验证`);
-        await ensureDynamicOptions();
-    } catch (error) {
-        const message = error.message || String(error);
-        applySessionStatus(systemId, { ready: false, error: message });
-        showToast(message, true);
-    } finally {
-        updateRuntimeControls();
-    }
-}
-
-async function clearSession(systemId) {
-    if (!state.backendAvailable) return;
-    const system = systemById(systemId);
-    try {
-        const payload = await fetchJson(`./api/session?systemId=${encodeURIComponent(systemId)}`, { method: "DELETE" });
-        applySessionStatuses(payload.sessions);
-        setSavedCredentials(systemId, "");
-        state.credentialDrafts.delete(systemId);
-        const input = sessionPanelElements(systemId)?.credentialInput;
-        if (input) input.value = "";
-        state.options.clear();
-        showToast(`${system?.name || systemId} Cookie 已清除`);
-    } catch (error) {
-        showToast(error.message || String(error), true);
     }
 }
 
@@ -616,31 +398,6 @@ async function sendRequest() {
 }
 
 function bindEvents() {
-    elements.cookieNav?.addEventListener("click", () => selectCookie());
-    elements.sessionPanels?.addEventListener("input", (event) => {
-        const input = event.target.closest('[data-session-field="input"]');
-        const panel = input?.closest("[data-session-panel]");
-        if (input && panel?.dataset.systemId) {
-            state.credentialDrafts.set(panel.dataset.systemId, input.value);
-        }
-    });
-    elements.sessionPanels?.addEventListener("click", async (event) => {
-        const button = event.target.closest("[data-session-action]");
-        const panel = button?.closest("[data-session-panel]");
-        const systemId = panel?.dataset.systemId || "";
-        if (!button || !systemById(systemId)) return;
-        if (button.dataset.sessionAction === "load") {
-            await loadSession(systemId);
-        } else if (button.dataset.sessionAction === "clear") {
-            await clearSession(systemId);
-        } else if (button.dataset.sessionAction === "copy") {
-            const credentials = state.savedCredentials.get(systemId) || "";
-            const copied = credentials
-                ? await navigator.clipboard.writeText(credentials).then(() => true).catch(() => false)
-                : false;
-            showToast(copied ? "Cookie 已复制" : "复制失败，请手动选择", !copied);
-        }
-    });
     elements.endpointList?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-endpoint-id]");
         if (button) void selectEndpoint(button.dataset.endpointId || "");
@@ -650,16 +407,7 @@ function bindEvents() {
         renderNavigation();
     });
     elements.exportMarkdownButton?.addEventListener("click", exportMarkdown);
-    elements.importCookiesButton?.addEventListener("click", () => elements.importCookiesInput?.click());
-    elements.importCookiesInput?.addEventListener("change", () => {
-        const file = elements.importCookiesInput.files?.[0];
-        if (file) void importCookies(file);
-    });
-    elements.exportCookiesButton?.addEventListener("click", exportCookies);
     elements.themeToggle?.addEventListener("click", () => window.WatchdogTheme?.toggleTheme());
-    elements.manageSessionButton?.addEventListener("click", () => {
-        selectCookie(selectedRecord()?.module.systemId || "");
-    });
     elements.sendRequestButton?.addEventListener("click", sendRequest);
     elements.responseTable?.addEventListener("scroll", () => {
         followProgressiveResponse = isNearBottom(elements.responseTable);
@@ -685,9 +433,9 @@ async function initialize() {
     try {
         await loadCatalog();
         if (elements.exportMarkdownButton) elements.exportMarkdownButton.disabled = false;
-        renderSessionPanels();
         renderNavigation();
-        selectCookie();
+        const firstEndpoint = state.endpointRecords.keys().next().value;
+        if (firstEndpoint) await selectEndpoint(firstEndpoint);
         clearResponse(elements);
     } catch (error) {
         elements.document.innerHTML = `<div class="document-loading">${escapeHtml(error.message || String(error))}</div>`;

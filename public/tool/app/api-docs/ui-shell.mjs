@@ -67,28 +67,29 @@ function checkedTime(value) {
 export function renderSessionStatus(elements, status, systemName = "当前系统", countdown = null) {
     const keepAlive = status?.keepAlive || {};
     const identity = status?.identity || {};
-    let statusText = "Cookie 未验证";
-    let detailText = "验证后每 30-60 秒自动检查一次";
+    let statusText = "会话未载入";
+    let detailText = "验证后启动心跳检查";
     let visualState = "idle";
     if (status?.error) {
-        statusText = "Cookie 验证失败";
+        statusText = "凭据载入失败";
         detailText = String(status.error);
         visualState = "error";
     } else if (keepAlive.state === "expired") {
-        statusText = "Cookie 已失效";
-        detailText = `最近检查 ${checkedTime(keepAlive.lastCheckedAt)}`;
+        statusText = "会话已掉线";
+        detailText = `最近心跳 ${checkedTime(keepAlive.lastCheckedAt)}`;
         visualState = "expired";
     } else if (status?.ready && keepAlive.state === "checking") {
-        statusText = "正在验证 Cookie";
-        detailText = `最近有效 ${checkedTime(keepAlive.lastCheckedAt)}`;
+        statusText = "心跳检查中";
+        detailText = `最近心跳 ${checkedTime(keepAlive.lastCheckedAt)}`;
         visualState = "healthy";
     } else if (status?.ready && keepAlive.state === "error") {
-        statusText = "自动验证请求异常";
+        statusText = "心跳异常";
         detailText = `${keepAlive.error || `连接${systemName}失败`}，将在下一轮重试`;
         visualState = "error";
     } else if (status?.ready) {
-        statusText = "Cookie 有效";
-        detailText = `最近验证 ${checkedTime(keepAlive.lastCheckedAt)} · 每 30-60 秒自动检查`;
+        const heartbeatOn = keepAlive.running === true && Number(keepAlive.nextIntervalSeconds || 0) > 0;
+        statusText = heartbeatOn ? "心跳运行中" : "会话已载入";
+        detailText = `最近心跳 ${checkedTime(keepAlive.lastCheckedAt)} · 每 30-60 秒检查一次`;
         visualState = "healthy";
     }
     if (elements.credentialStatus) elements.credentialStatus.dataset.state = visualState;
@@ -96,11 +97,15 @@ export function renderSessionStatus(elements, status, systemName = "当前系统
     if (elements.credentialStatusDetail) elements.credentialStatusDetail.textContent = detailText;
     if (elements.sessionState) elements.sessionState.textContent = statusText;
     if (elements.sessionDetail) elements.sessionDetail.textContent = detailText;
-    const identityText = status?.ready && identity.name
-        ? `当前使用人 ${identity.staffNumber ? `${identity.staffNumber} · ` : ""}${identity.name}`
-        : status?.ready && identity.staffNumber
-            ? `当前使用人 ${identity.staffNumber} · 姓名未识别`
-            : "当前使用人 未识别";
+    const identityText = status?.ready && identity.name && identity.staffNumber
+        ? `账号已载入 ${identity.name}(${identity.staffNumber})`
+        : status?.ready && identity.name
+            ? `账号已载入 ${identity.name}`
+            : status?.ready && identity.staffNumber
+                ? `账号已载入 (${identity.staffNumber})`
+                : status?.ready
+                    ? "账号已载入"
+                    : "账号未载入";
     if (elements.credentialIdentity) elements.credentialIdentity.textContent = identityText;
     if (elements.sessionIdentity) elements.sessionIdentity.textContent = identityText;
     const ring = elements.keepAliveRing;

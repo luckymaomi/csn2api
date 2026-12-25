@@ -1,0 +1,38 @@
+<template id="sessionSystemTemplate">
+  <section class="system-section" data-system-id>
+    <div class="system-summary" data-toggle role="presentation" aria-expanded="true">
+      <span class="system-summary-copy">
+        <span class="system-code" data-short-name></span>
+        <strong class="system-name" data-system-name></strong>
+        <span class="system-summary-state" data-summary-state>会话未载入</span>
+        <span class="system-summary-identity" data-summary-identity>账号未载入</span>
+      </span>
+      <span class="keepalive-ring" data-ring hidden data-state="idle">
+        <svg class="keepalive-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
+          <circle class="keepalive-ring-track" cx="36" cy="36" r="28"></circle>
+          <circle class="keepalive-ring-progress" cx="36" cy="36" r="28"></circle>
+        </svg>
+        <span data-countdown>--</span>
+      </span>
+    </div>
+    <div class="system-body">
+      <div class="system-content">
+        <div class="credential-column">
+          <label class="field-label" data-input-label>Cookie Header 或 Copy as cURL</label>
+          <textarea rows="7" spellcheck="false" autocomplete="off" data-credentials
+            placeholder="粘贴当前入口已登录请求的完整 Copy as cURL 或 Cookie Header"></textarea>
+          <div class="field-actions">
+            <button class="session-button secondary" type="button" data-action="paste">粘贴</button>
+            <button class="session-button secondary" type="button" data-action="copy" disabled>复制已验证 Cookie</button>
+            <button class="session-button primary" type="button" data-action="verify">验证 Cookie</button>
+            <button class="session-button clear" type="button" data-action="clear" disabled>清除</button>
+          </div>
+          <div class="help-content">
+            <ol data-credential-steps></ol>
+            <p class="credential-note" data-credential-note hidden></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>

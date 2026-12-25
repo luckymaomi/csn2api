@@ -7,6 +7,7 @@
     <script src="../theme.js"></script>
     <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="./index.css">
+    <link rel="stylesheet" href="./app/session-manager/styles.css">
 </head>
 <body class="is-gated">
     <div class="pattern-gate" id="homePatternGate" role="dialog" aria-modal="true" aria-label="首页图案验证">
@@ -61,12 +62,33 @@
         <main>
             <h1 class="visually-hidden">csn2api</h1>
 
-            <section id="toolsView" aria-label="工具清单">
-                <div class="tool-list" id="toolList"></div>
-            </section>
+            <div class="home-workspace" aria-label="首页工作区">
+                <aside class="home-session-rail" aria-label="统一会话">
+                    <section class="session-panel" id="homeSessionPanel" data-mode="rail">
+                        <div class="session-panel-toolbar">
+                            <div class="session-panel-title-block">
+                                <h2 class="session-panel-title">统一会话</h2>
+                                <p class="session-panel-subtitle">验证一次，同入口工作台共用</p>
+                            </div>
+                            <div class="session-panel-file-actions">
+                                <input data-bundle-file type="file" accept=".json,.txt,application/json,text/plain" hidden>
+                                <button data-action-global="import" class="session-button secondary" type="button">导入</button>
+                                <button data-action-global="export" class="session-button primary" type="button">导出</button>
+                            </div>
+                        </div>
+                        <div data-notice class="session-notice" role="status" aria-live="polite" hidden></div>
+                        <div data-system-list class="session-system-list" aria-label="会话入口"></div>
+                    </section>
+                </aside>
+                <section id="toolsView" class="home-tools-pane" aria-label="工具清单">
+                    <div class="tool-list" id="toolList"></div>
+                </section>
+            </div>
         </main>
     </div>
 
     <script type="module" src="./app.js"></script>
+    <script type="module" src="./app/session-manager/home-rail.mjs"></script>
 </body>
 </html>
+
