@@ -15,20 +15,15 @@
       "flight-detail",
       "lock-entry",
       "personnel-info",
-      "training-arrangement",
-      "qualification-monitor",
-      "qualification-roster"
+      "training-arrangement"
     ],
     "targets": [
       "api-docs",
       "http-flight-stats-helper",
-      "http-flight-history-helper",
       "http-flight-detail-helper",
       "http-lock-entry-helper",
-      "http-qualification-monitor-helper",
       "http-qualification-query-helper",
-      "http-training-arrangement-helper",
-      "http-qualification-roster-helper"
+      "http-training-arrangement-helper"
     ]
   },
   {

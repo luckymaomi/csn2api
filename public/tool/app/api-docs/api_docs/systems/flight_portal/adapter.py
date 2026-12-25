@@ -16,14 +16,12 @@ from ieb_protocol.flight_stats import FlightStatsProtocol
 from ieb_protocol.flight_detail import FlightDetailProtocol
 from ieb_protocol.lock_protocol import LockProtocol
 from ieb_protocol.personnel import PersonnelProtocol
-from ieb_protocol.qualification_monitor import QualificationMonitorProtocol
-from ieb_protocol.qualification_roster import QualificationRosterProtocol
 from ieb_protocol.training_arrangement import TrainingArrangementProtocol
 
 from ...catalog import ApiCatalog, EndpointRecord
 from ..errors import ExecutionError, SessionExpiredError
 from ..session_keepalive import SessionKeepAlive
-from . import flight_detail, flight_stats, lock_entry, personnel, qualification_monitor, qualification_roster, training_arrangement
+from . import flight_detail, flight_stats, lock_entry, personnel, training_arrangement
 from .common import random_keepalive_interval, response_payload
 
 
@@ -48,8 +46,6 @@ class FlightPortalAdapter:
         self.flight_detail: FlightDetailProtocol | None = None
         self.lock: LockProtocol | None = None
         self.personnel: PersonnelProtocol | None = None
-        self.monitor: QualificationMonitorProtocol | None = None
-        self.roster: QualificationRosterProtocol | None = None
         self.training: TrainingArrangementProtocol | None = None
         self.option_cache: dict[str, list[dict[str, str]]] = {}
         self.keepalive = SessionKeepAlive(
@@ -69,8 +65,6 @@ class FlightPortalAdapter:
         self.flight_detail = FlightDetailProtocol(ieb)
         self.lock = LockProtocol(ieb)
         self.personnel = PersonnelProtocol(ieb)
-        self.monitor = QualificationMonitorProtocol(ieb)
-        self.roster = QualificationRosterProtocol(ieb)
         self.training = TrainingArrangementProtocol(ieb)
         try:
             _response, identity = self.flight_stats.validate_session()
@@ -92,8 +86,6 @@ class FlightPortalAdapter:
         self.flight_detail = None
         self.lock = None
         self.personnel = None
-        self.monitor = None
-        self.roster = None
         self.training = None
         if self.ieb is not None:
             self.ieb.close()
@@ -107,6 +99,19 @@ class FlightPortalAdapter:
             "identity": dict(self.identity) if self.identity else None,
             "keepAlive": self.keepalive.status(bool(self.cookies)),
         }
+
+    def protocol_for_workbench(self, entry: str) -> object:
+        protocol_name = {
+            "http-flight-stats-helper": "flight_stats",
+            "http-flight-detail-helper": "flight_detail",
+            "http-lock-entry-helper": "lock",
+            "http-qualification-query-helper": "personnel",
+            "http-training-arrangement-helper": "training",
+        }.get(entry)
+        protocol = getattr(self, protocol_name, None) if protocol_name else None
+        if protocol is None:
+            raise ExecutionError("IEB 工作台没有登记共享协议")
+        return protocol
 
     def load_options(self, source: str) -> list[dict[str, str]]:
         if source == "training-items":
@@ -133,10 +138,6 @@ class FlightPortalAdapter:
                 response, data = flight_detail.execute(record, supplied, self._flight_detail())
             elif record.full_id.startswith("personnel-info."):
                 response, data = personnel.execute(record, supplied, self._personnel())
-            elif record.module.get("id") == "qualification-monitor":
-                response, data = qualification_monitor.execute(record, supplied, self._monitor())
-            elif record.full_id.startswith("qualification-roster."):
-                response, data = qualification_roster.execute(record, supplied, self._roster())
             elif record.full_id.startswith("training-arrangement."):
                 response, data = training_arrangement.execute(record, supplied, self._training())
             elif record.full_id == "lock-entry.submit":
@@ -178,16 +179,6 @@ class FlightPortalAdapter:
         if self.lock is None:
             raise SessionExpiredError("请先载入有效 Cookie")
         return self.lock
-
-    def _monitor(self) -> QualificationMonitorProtocol:
-        if self.monitor is None:
-            raise SessionExpiredError("请先载入有效 Cookie")
-        return self.monitor
-
-    def _roster(self) -> QualificationRosterProtocol:
-        if self.roster is None:
-            raise SessionExpiredError("请先载入有效 Cookie")
-        return self.roster
 
     def _training(self) -> TrainingArrangementProtocol:
         if self.training is None:

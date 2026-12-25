@@ -1,5 +1,5 @@
 export type ToolStatus = "done" | "wip";
-export type ToolHomepageState = "enabled" | "beta" | "cooling";
+export type ToolHomepageState = "enabled" | "beta" | "paused" | "cooling";
 
 export interface ToolItem {
   name: string;

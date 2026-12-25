@@ -15,7 +15,7 @@ function escapeTableCell(value: string): string {
 
 function statusIcon(homepageState: string | undefined): string {
   if (homepageState === "beta") return "🧪";
-  if (homepageState === "cooling") return "🧊";
+  if (homepageState === "paused" || homepageState === "cooling") return "🧊";
   return "✅";
 }
 
