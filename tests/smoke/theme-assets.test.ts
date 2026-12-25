@@ -4,10 +4,13 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { walkFiles } from "../helpers/fs-collect";
+import { isToolAppPageHtml } from "../helpers/html";
 import { resolveFromDist } from "../helpers/paths";
 
 describe("shared theme assets", () => {
-  const toolAppHtmlFiles = walkFiles(resolveFromDist("tool", "app"), [".html"]);
+  const toolAppHtmlFiles = walkFiles(resolveFromDist("tool", "app"), [".html"]).filter((htmlFilePath) =>
+    isToolAppPageHtml(htmlFilePath)
+  );
   const pythonWorkbenchHtmlFiles = toolAppHtmlFiles.filter((htmlFilePath) =>
     /\/http-[^/]+-helper\/(?:web\/)?index\.html$/.test(htmlFilePath.replace(/\\/g, "/"))
   );

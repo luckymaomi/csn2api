@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { walkFiles } from "../helpers/fs-collect";
-import { collectLocalAssetPaths, collectScriptReferences } from "../helpers/html";
+import { collectLocalAssetPaths, collectScriptReferences, isToolAppPageHtml } from "../helpers/html";
 import { resolveFromDist, resolveFromRoot } from "../helpers/paths";
 
 describe("engineering contract", () => {
@@ -19,7 +19,9 @@ describe("engineering contract", () => {
   });
 
   it("keeps page script references unique and includes an app-owned entry", () => {
-    const htmlFiles = walkFiles(resolveFromDist("tool", "app"), [".html"]);
+    const htmlFiles = walkFiles(resolveFromDist("tool", "app"), [".html"]).filter((htmlFile) =>
+      isToolAppPageHtml(htmlFile)
+    );
     htmlFiles.forEach((htmlFile) => {
       const scripts = collectScriptReferences(htmlFile);
       const paths = scripts.map((item) => item.path);

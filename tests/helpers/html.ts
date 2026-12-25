@@ -5,6 +5,18 @@ export function readHtmlFile(htmlFilePath: string): string {
   return fs.readFileSync(htmlFilePath, "utf8");
 }
 
+/** True for stub pages that only redirect (no theme / app entry required). */
+export function isRedirectStubHtml(html: string): boolean {
+  return /http-equiv=["']refresh["']/i.test(html) && /location\.replace\s*\(/i.test(html);
+}
+
+/** Real tool app pages that must ship theme + an app-owned entry. */
+export function isToolAppPageHtml(htmlFilePath: string): boolean {
+  if (/\.template\.html$/i.test(htmlFilePath)) return false;
+  if (isRedirectStubHtml(readHtmlFile(htmlFilePath))) return false;
+  return true;
+}
+
 export function collectLocalAssetPaths(htmlFilePath: string): string[] {
   const html = readHtmlFile(htmlFilePath);
   const matches = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)];
