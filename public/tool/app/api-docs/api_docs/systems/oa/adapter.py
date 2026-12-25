@@ -73,6 +73,11 @@ class OaAdapter:
             "keepAlive": self.keepalive.status(bool(self.cookies)),
         }
 
+    def protocol_for_workbench(self, entry: str) -> OaProtocolClient:
+        if entry != "http-oa-read-helper":
+            raise ExecutionError("OA 工作台没有登记共享协议")
+        return self._core()
+
     def _core(self) -> OaProtocolClient:
         if self.protocol is None or not self.cookies:
             raise SessionExpiredError("请先载入有效 OA Cookie")

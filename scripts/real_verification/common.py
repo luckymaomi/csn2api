@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SHARED_ROOT = ROOT / "public" / "tool" / "app" / "_shared"
 API_DOCS_ROOT = ROOT / "public" / "tool" / "app" / "api-docs"
 SYSTEM_ALIASES = {
-    "ieb": ("IEB", "门户"),
+    "ieb": ("IEB", "门户", "飞行门户"),
     "oa": ("OA", "oa"),
-    "caac": ("CAAC", "执照", "云桌面"),
+    "caac": ("CAAC", "执照", "云桌面", "局方", "菊芳"),
     "soc": ("SOC",),
 }
 INPUT_SECTION_ALIASES = ("验收参数", "TEST")
@@ -46,7 +46,7 @@ def _section(text: str, aliases: tuple[str, ...]) -> str:
 def _legacy_section(text: str, aliases: tuple[str, ...]) -> str:
     label = "|".join(re.escape(alias) for alias in aliases)
     match = re.search(
-        rf"(?ims)^\s*(?:{label})\s*[:：]\s*(?P<body>.*?)(?=^\s*(?:门户|IEB|OA|oa|SOC|执照|CAAC|云桌面)\s*[:：]|\Z)",
+        rf"(?ims)^\s*(?:{label})\s*[:：]\s*(?P<body>.*?)(?=^\s*(?:门户|飞行门户|IEB|OA|oa|SOC|执照|CAAC|云桌面|局方|菊芳)\s*[:：]|\Z)",
         text,
     )
     return match.group("body").strip() if match else ""

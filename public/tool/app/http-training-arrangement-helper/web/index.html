@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>训练安排查询（HTTP版）</title>
+  <title>飞行门户训练安排查询</title>
   <script src="./theme.js"></script>
   <link rel="stylesheet" href="./libs/bootstrap.min.css">
   <link rel="stylesheet" href="./theme.css">
@@ -13,9 +13,7 @@
   <main class="workspace-shell">
     <header class="workspace-header">
       <div>
-        <p class="eyebrow">IEB / 训练安排</p>
-        <h1>训练安排查询（HTTP版）</h1>
-        <p>按训练类别查询已结束安排，周、月、年结果分组输出。</p>
+        <h1>飞行门户训练安排查询</h1>
       </div>
       <div class="header-actions">
         <span id="statusBadge" class="status-badge">等待验证</span>
@@ -57,6 +55,7 @@
         <button id="runButton" class="btn btn-primary" type="button" disabled>开始查询</button>
         <button id="areaRunButton" class="btn btn-success" type="button" disabled>一键导出区域默认配置</button>
         <button id="stopButton" class="btn btn-outline-danger" type="button" disabled>停止</button>
+        <button id="resetButton" class="btn btn-outline-secondary" type="button">重置任务</button>
       </div>
       <div id="areaDefaultStatus" class="query-note">加载训练类别后，区域默认配置会自动校验 11 个业务类型。</div>
       <section class="area-default-panel" aria-labelledby="areaDefaultTitle">

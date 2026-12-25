@@ -6,6 +6,7 @@ const elements = {
   check: $("checkButton"),
   run: $("runButton"),
   stop: $("stopButton"),
+  reset: $("resetButton"),
   file: $("excelFile"),
   paste: $("pasteText"),
   excelBox: $("excelBox"),
@@ -87,6 +88,7 @@ function setStatus(value) {
   elements.check.disabled = !value.canCheckData;
   elements.run.disabled = !value.canRun;
   elements.stop.disabled = !value.canStop;
+  elements.reset.disabled = value.canReset === false;
   if (!session.verified) {
     elements.saved.value = "";
     elements.savedPanel.hidden = true;
@@ -225,6 +227,12 @@ elements.run.addEventListener("click", async () => {
   }
 });
 elements.stop.addEventListener("click", async () => { render(await api("./api/stop")); });
+elements.reset.addEventListener("click", async () => {
+  elements.file.value = "";
+  elements.paste.value = "";
+  state.payload = null;
+  render(await api("./api/reset"));
+});
 elements.download.addEventListener("click", () => {
   if (!elements.download.classList.contains("disabled")) window.location.href = "./api/download/result";
 });

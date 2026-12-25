@@ -87,8 +87,8 @@ class CoreTests(unittest.TestCase):
         record = PilotRecord(0, {"pilotId": "1", "pilotname": "网络示例"})
         portal = Mock()
         portal.query_one.side_effect = [
-            PortalError("CAAC 请求失败：ConnectionError"),
-            PortalError("CAAC 请求失败：Timeout"),
+            PortalError("菊芳请求失败：ConnectionError"),
+            PortalError("菊芳请求失败：Timeout"),
             PilotOutcome(record, "成功", {"pilotId": "1"}),
         ]
         logs: list[dict[str, object]] = []
@@ -103,14 +103,14 @@ class CoreTests(unittest.TestCase):
 
         record = PilotRecord(0, {"pilotId": "1", "pilotname": "网络示例"})
         portal = Mock()
-        portal.query_one.side_effect = PortalError("CAAC 请求失败：ConnectionError")
+        portal.query_one.side_effect = PortalError("菊芳请求失败：ConnectionError")
         result = BatchRunner(portal, retry_wait_seconds=0).run([record], 1)
         self.assertEqual(result.outcomes[0].status, "失败")
         self.assertIn("ConnectionError", result.outcomes[0].error)
         self.assertEqual(portal.query_one.call_count, 5)
 
         contract_portal = Mock()
-        contract_portal.query_one.side_effect = PortalContractError("CAAC 姓名查询没有返回精确匹配的飞行员")
+        contract_portal.query_one.side_effect = PortalContractError("菊芳姓名查询没有返回精确匹配的飞行员")
         contract_result = BatchRunner(contract_portal, retry_wait_seconds=0).run([record], 1)
         self.assertEqual(contract_result.outcomes[0].status, "失败")
         self.assertEqual(contract_portal.query_one.call_count, 1)

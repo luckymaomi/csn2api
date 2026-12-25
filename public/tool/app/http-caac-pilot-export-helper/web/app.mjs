@@ -25,6 +25,7 @@ const elements = {
   dataCheckButton: document.querySelector("#dataCheckButton"),
   runButton: document.querySelector("#runButton"),
   stopButton: document.querySelector("#stopButton"),
+  resetButton: document.querySelector("#resetButton"),
   dataCheckResult: document.querySelector("#dataCheckResult"),
   dataCheckErrors: document.querySelector("#dataCheckErrors"),
   progress: document.querySelector(".progress"),
@@ -112,6 +113,7 @@ function syncControls() {
   elements.dataCheckButton.disabled = !currentState.canCheckData || !selected || !hasFile;
   elements.runButton.disabled = !currentState.canRun || (selected && !hasFile);
   elements.stopButton.disabled = !currentState.canStop;
+  elements.resetButton.disabled = currentState.canReset === false;
   document.querySelectorAll('input[name="runMode"]').forEach((input) => {
     input.disabled = Boolean(currentState.canStop);
   });
@@ -284,6 +286,12 @@ elements.copyCredentialsButton.addEventListener("click", () => copyCurrentCreden
 elements.dataCheckButton.addEventListener("click", () => checkData().catch(showActionError));
 elements.runButton.addEventListener("click", () => startRun().catch(showActionError));
 elements.stopButton.addEventListener("click", () => postJson("./api/stop").then(renderState).catch(showActionError));
+elements.resetButton.addEventListener("click", () => {
+  elements.excelFile.value = "";
+  resultTable.reset();
+  lastRunId = "";
+  postJson("./api/reset").then(renderState).then(syncControls).catch(showActionError);
+});
 elements.themeToggle.addEventListener("click", () => window.WatchdogTheme?.toggleTheme());
 elements.logList.addEventListener("scroll", () => { followLog = isNearBottom(elements.logList); });
 

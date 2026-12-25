@@ -138,6 +138,8 @@ def create_server(
                     state = run_manager.run(payload_from_json(payload))
                 elif path == "/api/stop":
                     state = run_manager.stop()
+                elif path == "/api/reset":
+                    state = run_manager.reset_batch()
                 elif path == "/api/start":
                     state = run_manager.start(
                         str(payload.get("credentials", "") or ""),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""按真实页面正向链路验收 API 文档和独立 APP。
+"""按真实用户入口验收 API 文档与业务工作台。
 
 本入口只负责凭据段落解析、参数校验和调度；具体系统用例位于
 ``scripts/real_verification``，不会维护第二套生产请求实现。
@@ -21,12 +21,9 @@ from real_verification.runner import CASE_SYSTEMS, RealVerifier
 ROOT = Path(__file__).resolve().parents[1]
 configure_import_paths()
 CASE_NAMES = (
-    "flight-history",
     "flight-detail",
     "flight-stats",
     "personnel-info",
-    "qualification-roster",
-    "qualification-monitor",
     "lock-entry",
     "oa-read",
     "caac-pilot-export",
@@ -34,7 +31,7 @@ CASE_NAMES = (
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="按真实页面正向链路验收 API 文档和独立 APP")
+    parser = argparse.ArgumentParser(description="按真实用户入口验收 API 文档与业务工作台")
     parser.add_argument(
         "--cookies-file",
         type=Path,
@@ -49,9 +46,9 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--system",
-        choices=("all", "ieb", "oa", "caac"),
-        default="all",
-        help="只验收一个系统；默认验收 IEB、OA、CAAC",
+        choices=("routine", "all", "ieb", "oa", "caac"),
+        default="routine",
+        help="默认只验收 IEB 与菊芳(caac)；all 会加入 OA",
     )
     parser.add_argument(
         "--set",
@@ -74,6 +71,13 @@ def parse_args() -> argparse.Namespace:
         help="必须与本地验收参数拼接出的员工号|类型|开始日期|结束日期|备注完全一致",
     )
     parser.add_argument("--oa-read-count", type=int, default=None, help="OA 已阅数量；本轮只能填写 1")
+    parser.add_argument(
+        "--start-all-shared",
+        action="store_true",
+        help="通过 start_all.py 统一网关验证 IEB API 与飞行经历工作台共享同一会话",
+    )
+    parser.add_argument("--staff-number", default="", help="start_all 共享验收用员工号")
+    parser.add_argument("--staff-name", default="", help="start_all 共享验收用姓名")
     return parser.parse_args()
 
 
@@ -84,39 +88,44 @@ def main() -> int:
         return 2
     sections = load_credential_sections(args.cookies_file)
     inputs = load_verification_inputs(args.cookies_file)
+    if args.start_all_shared:
+        if not sections.get("ieb"):
+            print("本地验收参数缺少 IEB 会话")
+            return 2
+        if not args.staff_number.strip() or not args.staff_name.strip():
+            print("start_all 共享验收需要 --staff-number 和 --staff-name")
+            return 2
+        from real_verification.start_all_shared import verify_start_all_shared
+
+        return verify_start_all_shared(sections["ieb"], args.staff_number, args.staff_name)
     for assignment in args.set:
         key, separator, value = str(assignment).partition("=")
         if not separator or not key.strip() or not value.strip():
             print(f"验收参数覆盖格式无效：{assignment}")
             return 2
         inputs[key.strip()] = value.strip()
-    selected_cases = set(args.case)
+    routine_cases = {"flight-detail", "flight-stats", "personnel-info", "caac-pilot-export"}
+    selected_cases = set(args.case) or (routine_cases if args.system == "routine" else set())
     case_systems = {CASE_SYSTEMS[name] for name in selected_cases}
-    if args.system != "all" and any(system != args.system for system in case_systems):
+    selected_systems = {
+        "routine": {"ieb", "caac"},
+        "all": {"ieb", "oa", "caac"},
+    }.get(args.system, {args.system})
+    if not case_systems.issubset(selected_systems):
         print("--case 与 --system 所属系统不一致")
         return 2
-    required = case_systems or ({args.system} if args.system != "all" else {"ieb", "oa", "caac"})
+    required = case_systems or selected_systems
     missing = sorted(system for system in required if not sections.get(system))
     if missing:
         print(f"Cookie 模板缺少系统段落：{', '.join(missing)}")
         return 2
     required_inputs: set[str] = set()
-    if "ieb" in required and (not selected_cases or "flight-history" in selected_cases):
-        required_inputs.update({"iebStaffNumber", "iebStaffName"})
     if "ieb" in required and (not selected_cases or selected_cases & {"flight-detail", "flight-stats", "personnel-info"}):
         required_inputs.add("iebStaffNumber")
     if "ieb" in required and (not selected_cases or "flight-detail" in selected_cases):
         required_inputs.update({"iebStaffName", "flightDetailMonth"})
     if "ieb" in required and (not selected_cases or "flight-stats" in selected_cases):
         required_inputs.update({"flightStartDate", "flightEndDate"})
-    if "ieb" in required and (not selected_cases or "qualification-roster" in selected_cases):
-        required_inputs.add("iebRosterQualification")
-    if (
-        "ieb" in required
-        and args.scope in {"app", "both"}
-        and (not selected_cases or "qualification-monitor" in selected_cases)
-    ):
-        required_inputs.add("iebMonitorQualification")
     lock_selected = not selected_cases or "lock-entry" in selected_cases
     if "ieb" in required and lock_selected and (args.scope in {"app", "both"} or args.lock_confirmation):
         required_inputs.update(

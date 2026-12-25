@@ -64,7 +64,7 @@ class PortalClient:
 
     def require_credentials(self) -> None:
         if not self.cookies:
-            raise PortalSessionExpired("请先验证 CAAC 登录凭据")
+            raise PortalSessionExpired("请先验证菊芳登录凭据")
 
     def fetch_page(
         self,

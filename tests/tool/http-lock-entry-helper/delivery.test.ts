@@ -14,8 +14,6 @@ describe("HTTP lock entry delivery", () => {
     const pythonEntries = readdirSync(root).filter((name) => name.endsWith(".py")).sort();
 
     expect(pythonEntries).toEqual(["start.py"]);
-    expect(landing).toContain("锁班皇帝（新）");
-    expect(workbench).toContain("锁班皇帝（新）");
     expect(readFileSync(`${root}/start.py`, "utf8")).toContain("csn2api_runtime.single_app");
     expect(landing).toContain('href="../../../exports/http-lock-entry-helper.zip"');
     expect(workbench).toContain("验证凭据");

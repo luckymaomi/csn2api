@@ -7,6 +7,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from csn2api_runtime.batch_reset import apply_batch_reset
+
 from .exporter import ResultExporter
 from .input_data import read_input
 from .models import Event, InputIssue, InputPayload, QueryRecord
@@ -123,6 +125,7 @@ class RunManager:
                     "canCheckData": verified and not running,
                     "canRun": verified and not running,
                     "canStop": running,
+                    "canReset": True,
                     "canReuseSession": verified and not running,
                 }
             )
@@ -328,6 +331,24 @@ class RunManager:
             self._state["message"] = "已请求终止；当前 HTTP 请求结束后不再查询下一人"
             self._append_log("warning", str(self._state["message"]))
             self._stop_event.set()
+            return self.snapshot()
+
+    def reset_batch(self) -> dict[str, object]:
+        if self._is_running():
+            with self._lock:
+                self._stop_event.set()
+                thread = self._thread
+            if thread is not None:
+                thread.join(timeout=35)
+        with self._lock:
+            session = self._state.get("session")
+            self._state = apply_batch_reset(
+                self._initial_state(),
+                session if isinstance(session, dict) else None,
+            )
+            self._paths = {}
+            self._thread = None
+            self._stop_event = threading.Event()
             return self.snapshot()
 
     def download_path(self, kind: str) -> Path | None:

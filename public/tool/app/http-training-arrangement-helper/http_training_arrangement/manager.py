@@ -9,6 +9,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
 
+from csn2api_runtime.batch_reset import apply_batch_reset
+
 from .exporter import ResultExporter
 from .area_defaults import AREA_DEFAULTS, AreaCategory, ResolvedAreaCategory, area_details, resolve_area_defaults
 from .models import Event, QueryInput
@@ -109,6 +111,7 @@ class RunManager:
                 "canRun": verified and bool(state.get("metadata", {}).get("loaded")) and not self._running(),  # type: ignore[union-attr]
                 "canRunArea": verified and bool(state.get("areaDefaults", {}).get("available")) and not self._running(),  # type: ignore[union-attr]
                 "canStop": self._running(),
+                "canReset": True,
             })
             return state
 
@@ -381,6 +384,32 @@ class RunManager:
                 self._stop_event.set()
                 self._state["phase"] = "stopping"
                 self._state["message"] = "已请求停止，将在当前请求完成后生效"
+            return self.snapshot()
+
+    def reset_batch(self) -> dict[str, object]:
+        if self._running():
+            with self._lock:
+                self._stop_event.set()
+                thread = self._thread
+            if thread is not None:
+                thread.join(timeout=10)
+        with self._lock:
+            session = self._state.get("session")
+            metadata = self._state.get("metadata")
+            area_defaults = self._state.get("areaDefaults")
+            preserve: dict[str, object] = {}
+            if isinstance(metadata, dict) and metadata.get("loaded"):
+                preserve["metadata"] = metadata
+            if isinstance(area_defaults, dict) and area_defaults.get("available"):
+                preserve["areaDefaults"] = area_defaults
+            self._state = apply_batch_reset(
+                self._initial_state(),
+                session if isinstance(session, dict) else None,
+                preserve=preserve or None,
+            )
+            self._downloads = {}
+            self._thread = None
+            self._stop_event = threading.Event()
             return self.snapshot()
 
     def download_path(self, download_id: str) -> Path | None:

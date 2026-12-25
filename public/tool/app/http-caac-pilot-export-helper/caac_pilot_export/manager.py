@@ -6,6 +6,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+from csn2api_runtime.batch_reset import apply_batch_reset
+
 from .exporter import BASE_HEADERS, ResultExporter, build_export_row, merge_export_headers
 from .input_data import read_input
 from .models import InputIssue, InputPayload, PilotOutcome, PilotRecord
@@ -24,7 +26,10 @@ class RunManager:
         self._preview_headers = list(BASE_HEADERS)
         self._preview_rows: list[dict[str, str]] = []
         self._preview_version = 0
-        self._state: dict[str, object] = {
+        self._state: dict[str, object] = self._initial_state()
+
+    def _initial_state(self) -> dict[str, object]:
+        return {
             "phase": "waiting_credentials",
             "message": "等待验证登录凭据",
             "mode": "all",
@@ -87,6 +92,7 @@ class RunManager:
                 "canCheckData": verified and not self._running(),
                 "canRun": verified and not self._running(),
                 "canStop": self._running(),
+                "canReset": True,
             })
             return state
 
@@ -94,7 +100,7 @@ class RunManager:
         with self._lock:
             if self._running():
                 raise RuntimeError("任务运行中，不能更换凭据")
-            self._state["phase"], self._state["message"] = "verifying_credentials", "正在验证 CAAC 登录凭据"
+            self._state["phase"], self._state["message"] = "verifying_credentials", "正在验证菊芳登录凭据"
         self.client.keepalive.stop()
         try:
             summary = self.client.load_credentials(text)
@@ -269,6 +275,29 @@ class RunManager:
                 self._state["phase"], self._state["message"] = "terminated", "当前没有运行中的任务"
             else:
                 self._state["phase"], self._state["message"] = "stopping", "正在停止后续请求"
+            return self.snapshot()
+
+    def reset_batch(self) -> dict[str, object]:
+        if self._running():
+            with self._lock:
+                self._stop_event.set()
+                thread = self._thread
+            if thread is not None:
+                thread.join(timeout=35)
+        with self._lock:
+            session = self._state.get("session")
+            total_from_server = self._state.get("totalFromServer", 0)
+            self._state = apply_batch_reset(
+                self._initial_state(),
+                session if isinstance(session, dict) else None,
+                preserve={"totalFromServer": total_from_server} if total_from_server else None,
+            )
+            self._path = None
+            self._preview_headers = list(BASE_HEADERS)
+            self._preview_rows = []
+            self._preview_version = 0
+            self._thread = None
+            self._stop_event = threading.Event()
             return self.snapshot()
 
     def download_path(self) -> Path | None:

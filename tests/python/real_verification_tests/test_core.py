@@ -73,6 +73,16 @@ Cookie: yzzzm=one; JSESSIONID=two; home=three
         self.assertIn("iebJSid=ieb-browser", sections["ieb"])
         self.assertEqual(sections["oa"], "")
 
+    def test_legacy_caac_label_ends_the_ieb_cookie_section(self) -> None:
+        content = "飞行门户：JSESSIONID=ieb-session; iebJSid=ieb-browser\n局方：yzzzm=caac-session; JSESSIONID=caac-js; home=caac-home"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cookies.md"
+            path.write_text(content, encoding="utf-8")
+            sections = load_credential_sections(path)
+
+        self.assertEqual(sections["ieb"], "JSESSIONID=ieb-session; iebJSid=ieb-browser")
+        self.assertEqual(sections["caac"], "yzzzm=caac-session; JSESSIONID=caac-js; home=caac-home")
+
     def test_case_selection_and_write_allowance_are_independent(self) -> None:
         verifier = RealVerifier({}, {}, "both", "all", {"oa-read"}, True, "", 1)
         self.assertFalse(verifier.selected("ieb"))
@@ -81,6 +91,13 @@ Cookie: yzzzm=one; JSESSIONID=two; home=three
         self.assertFalse(verifier.selected_case("flight-stats"))
         self.assertTrue(verifier.claim_write("oa"))
         self.assertFalse(verifier.claim_write("oa"))
+
+    def test_routine_scope_selects_ieb_and_caac_without_oa(self) -> None:
+        verifier = RealVerifier({}, {}, "both", "routine", set(), False, "", None)
+
+        self.assertTrue(verifier.selected("ieb"))
+        self.assertTrue(verifier.selected("caac"))
+        self.assertFalse(verifier.selected("oa"))
 
     def test_failed_app_verification_reports_the_item_error(self) -> None:
         with self.assertRaisesRegex(RuntimeError, "门户返回 HTTP 500"):

@@ -1,4 +1,4 @@
-"""CAAC 飞行员只读全量导出工作台。"""
+"""菊芳飞行员只读全量导出工作台（技术包名 caac_pilot_export）。"""
 
 import sys
 from pathlib import Path

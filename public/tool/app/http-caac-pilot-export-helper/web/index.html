@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CAAC 飞行员信息导出</title>
+  <title>菊芳飞行员信息导出</title>
   <script src="./theme.js"></script>
   <link rel="stylesheet" href="./libs/bootstrap.min.css">
   <link rel="stylesheet" href="./theme.css">
@@ -13,7 +13,7 @@
   <div class="workspace-shell">
     <header class="workspace-header">
       <div>
-        <h1>CAAC 飞行员信息导出</h1>
+        <h1>菊芳飞行员信息导出</h1>
         <p id="statusMessage">等待验证登录凭据</p>
       </div>
       <div class="header-actions">
@@ -30,8 +30,8 @@
         </div>
         <div class="credential-layout">
           <div>
-            <label class="form-label" for="credentials">CAAC Copy as cURL 或 Cookie Header</label>
-            <textarea id="credentials" class="form-control" rows="4" autocomplete="off" spellcheck="false" placeholder="粘贴 fsop.caac.gov.cn 已登录请求"></textarea>
+            <label class="form-label" for="credentials">菊芳 Cookie Header 或 Copy as cURL</label>
+            <textarea id="credentials" class="form-control" rows="4" autocomplete="off" spellcheck="false" placeholder="粘贴菊芳已登录请求的完整 Copy as cURL 或 Cookie Header"></textarea>
           </div>
           <button id="verifyButton" class="btn btn-primary" type="button">验证凭据</button>
         </div>
@@ -86,6 +86,7 @@
           <button id="dataCheckButton" class="btn btn-outline-secondary" type="button" hidden disabled>检查名单</button>
           <button id="runButton" class="btn btn-success" type="button" disabled>开始抓取</button>
           <button id="stopButton" class="btn btn-danger" type="button" disabled>停止后续请求</button>
+          <button id="resetButton" class="btn btn-outline-secondary" type="button">重置任务</button>
         </div>
       </section>
 

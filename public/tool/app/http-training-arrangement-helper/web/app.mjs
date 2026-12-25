@@ -4,7 +4,7 @@ const elements = {
   savedCredentialsPanel: $("savedCredentialsPanel"), savedCredentials: $("savedCredentials"), copyCredentialsButton: $("copyCredentialsButton"),
   sessionVerified: $("sessionVerified"), sessionVerifiedAt: $("sessionVerifiedAt"), sessionIdentity: $("sessionIdentity"), sessionCookieCount: $("sessionCookieCount"),
   keepAliveRing: $("keepAliveRing"), keepAliveCountdown: $("keepAliveCountdown"), keepAliveStatus: $("keepAliveStatus"), keepAliveDetail: $("keepAliveDetail"),
-  categorySelect: $("categorySelect"), dateRange: $("dateRange"), endDate: $("endDate"), metadataButton: $("metadataButton"), runButton: $("runButton"), areaRunButton: $("areaRunButton"), stopButton: $("stopButton"), areaDefaultStatus: $("areaDefaultStatus"), areaDefaultCount: $("areaDefaultCount"), areaDefaultCatalog: $("areaDefaultCatalog"),
+  categorySelect: $("categorySelect"), dateRange: $("dateRange"), endDate: $("endDate"), metadataButton: $("metadataButton"), runButton: $("runButton"), areaRunButton: $("areaRunButton"), stopButton: $("stopButton"), resetButton: $("resetButton"), areaDefaultStatus: $("areaDefaultStatus"), areaDefaultCount: $("areaDefaultCount"), areaDefaultCatalog: $("areaDefaultCatalog"),
   resultSummary: $("resultSummary"), progressBar: $("progressBar"), progressText: $("progressText"), summaryTable: $("summaryTable"), resultsViewport: $("resultsViewport"), resultsEmpty: $("resultsEmpty"), resultsTable: $("resultsTable"), excelDownload: $("excelDownload"), logList: $("logList"), themeToggle: $("themeToggle"),
 };
 
@@ -168,6 +168,7 @@ function renderState(state) {
   elements.runButton.disabled = !state.canRun;
   elements.areaRunButton.disabled = !state.canRunArea;
   elements.stopButton.disabled = !state.canStop;
+  elements.resetButton.disabled = state.canReset === false;
   elements.dateRange.disabled = !session.verified;
   elements.endDate.disabled = !session.verified;
   const completedSubjects = Number(progress.completedSubjects || 0);
@@ -195,6 +196,7 @@ async function loadMetadata() { const state = await postJson("./api/metadata/loa
 async function run() { renderState(await postJson("./api/run", { category: elements.categorySelect.value, dateRange: elements.dateRange.value, endDate: elements.endDate.value })); }
 async function runAreaDefault() { renderState(await postJson("./api/run", { mode: "area-default", endDate: elements.endDate.value })); }
 async function stop() { renderState(await postJson("./api/stop")); }
+async function resetBatch() { renderState(await postJson("./api/reset")); }
 
 elements.endDate.value = today();
 elements.verifyButton.addEventListener("click", () => verify().catch(showError));
@@ -202,6 +204,7 @@ elements.metadataButton.addEventListener("click", () => loadMetadata().catch(sho
 elements.runButton.addEventListener("click", () => run().catch(showError));
 elements.areaRunButton.addEventListener("click", () => runAreaDefault().catch(showError));
 elements.stopButton.addEventListener("click", () => stop().catch(showError));
+elements.resetButton.addEventListener("click", () => resetBatch().catch(showError));
 elements.copyCredentialsButton.addEventListener("click", async () => { try { await navigator.clipboard.writeText(savedCredentials); elements.statusMessage.textContent = "当前页 Cookie 已复制"; } catch (_error) { showError(new Error("复制失败，请手动选择当前页 Cookie")); } });
 elements.themeToggle.addEventListener("click", () => window.WatchdogTheme?.toggleTheme());
 elements.resultsViewport.addEventListener("scroll", () => { followResults = elements.resultsViewport.scrollHeight - elements.resultsViewport.scrollTop - elements.resultsViewport.clientHeight < 20; });

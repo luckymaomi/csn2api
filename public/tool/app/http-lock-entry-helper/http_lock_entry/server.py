@@ -136,12 +136,16 @@ def create_server(
                 payload = self._read_json()
                 if path == "/api/session/verify":
                     state = run_manager.verify_credentials(str(payload.get("credentials", "") or ""))
+                elif path == "/api/metadata/load":
+                    state = run_manager.load_lock_types()
                 elif path == "/api/check-data":
                     state = run_manager.check_data(payload_from_json(payload))
                 elif path == "/api/run":
                     state = run_manager.run(payload_from_json(payload))
                 elif path == "/api/stop":
                     state = run_manager.stop()
+                elif path == "/api/reset":
+                    state = run_manager.reset_batch()
                 elif path == "/api/start":
                     state = run_manager.start(
                         str(payload.get("credentials", "") or ""),

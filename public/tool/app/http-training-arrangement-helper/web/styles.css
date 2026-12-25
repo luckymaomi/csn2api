@@ -5,7 +5,6 @@ body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--watchdo
 .workspace-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px; }
 .workspace-header h1 { margin: 0; font-size: 24px; }
 .workspace-header p { margin: 5px 0 0; color: var(--watchdog-text-muted); font-size: 13px; }
-.eyebrow { color: var(--watchdog-info-text) !important; font-size: 11px !important; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .header-actions { display: flex; align-items: center; gap: 8px; }
 .status-badge { min-width: 86px; padding: 6px 10px; border: 1px solid var(--watchdog-border); background: var(--watchdog-surface-soft); color: var(--watchdog-text-muted); font-size: 13px; font-weight: 700; text-align: center; }
 .status-badge.is-completed, .status-badge.is-ready, .status-badge.is-credentials_ready { border-color: var(--watchdog-success-border); background: var(--watchdog-success-bg); color: var(--watchdog-success-text); }

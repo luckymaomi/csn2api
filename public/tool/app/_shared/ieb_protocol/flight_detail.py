@@ -50,13 +50,6 @@ class FlightDetailProtocol:
         response = self.request_timeline_response(staff_number)
         return parse_timeline(str(response.text or ""), staff_number, expected_name)
 
-    def request_history(self, staff_number: str, name: str) -> tuple[object, list[str], list[dict[str, str]]]:
-        from .flight_history_contract import parse_history
-
-        response = self.request_timeline_response(staff_number)
-        headers, values = parse_history(str(response.text or ""), staff_number, name)
-        return response, headers, values
-
     def request_month(
         self,
         staff_number: str,

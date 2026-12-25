@@ -28,6 +28,7 @@ const elements = {
   targetPreview: document.querySelector("#targetPreview"),
   runButton: document.querySelector("#runButton"),
   stopButton: document.querySelector("#stopButton"),
+  resetButton: document.querySelector("#resetButton"),
   progress: document.querySelector(".progress"),
   progressBar: document.querySelector("#progressBar"),
   progressText: document.querySelector("#progressText"),
@@ -130,6 +131,7 @@ elements.runButton.addEventListener("click", async () => {
   }
 });
 elements.stopButton.addEventListener("click", () => invoke("./api/stop", {}));
+elements.resetButton.addEventListener("click", () => invoke("./api/reset", {}));
 elements.resultsViewport.addEventListener("scroll", () => {
   followResults = isNearBottom(elements.resultsViewport);
 });
@@ -196,6 +198,7 @@ function render(state) {
   elements.scanButton.disabled = !state.canScan;
   elements.runButton.disabled = !state.canRun;
   elements.stopButton.disabled = !state.canStop;
+  elements.resetButton.disabled = state.canReset === false;
   const running = Boolean(state.canStop);
   elements.maxCount.disabled = running;
   elements.finiteMode.disabled = running;

@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from csn2api_runtime.batch_reset import apply_batch_reset
 from oa_protocol.models import ScanSnapshot
 from .portal_client import PortalClient, PortalSessionExpired
 from .runner import BatchRunner, Event
@@ -117,6 +118,7 @@ class RunManager:
                 "canScan": verified and not busy,
                 "canRun": verified and scan_current and not busy,
                 "canStop": running,
+                "canReset": True,
                 "strictSerial": True,
             }
         )
@@ -328,6 +330,24 @@ class RunManager:
             self._state["phase"] = "stopping"
             self._state["message"] = "将在当前已阅请求完成后的记录边界停止"
             self._append_log("warning", "收到终止请求")
+            return self.snapshot()
+
+    def reset_batch(self) -> dict[str, object]:
+        if self._is_running():
+            with self._lock:
+                self._stop_event.set()
+                thread = self._thread
+            if thread is not None:
+                thread.join(timeout=10)
+        with self._lock:
+            session = self._state.get("session")
+            self._scan_snapshot = None
+            self._state = apply_batch_reset(
+                self._initial_state(),
+                session if isinstance(session, dict) else None,
+            )
+            self._thread = None
+            self._stop_event = threading.Event()
             return self.snapshot()
 
     def start(

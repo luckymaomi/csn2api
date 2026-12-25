@@ -8,6 +8,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from csn2api_runtime.batch_reset import apply_batch_reset
+
 from .exporter import ResultExporter
 from .input_data import read_input
 from .models import Event, InputPayload, MonthOutcome, QueryRecord
@@ -80,6 +82,7 @@ class RunManager:
                 "canCheckData": verified and not running,
                 "canRun": verified and not running,
                 "canStop": running,
+                "canReset": True,
             })
             return state
 
@@ -298,6 +301,26 @@ class RunManager:
             thread = self._thread
         thread.join(timeout=5)
         return self.snapshot()
+
+    def reset_batch(self) -> dict[str, object]:
+        if self._is_running():
+            with self._lock:
+                self._stop_event.set()
+                thread = self._thread
+            if thread is not None:
+                thread.join(timeout=10)
+        with self._lock:
+            session = self._state.get("session")
+            self._results.reset()
+            self._state = apply_batch_reset(
+                self._initial_state(),
+                session if isinstance(session, dict) else None,
+            )
+            self._state["resultTable"] = self._results.metadata()
+            self._download = None
+            self._thread = None
+            self._stop_event = threading.Event()
+            return self.snapshot()
 
     def download_path(self) -> Path | None:
         with self._lock:

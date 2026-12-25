@@ -24,9 +24,11 @@ const elements = {
   whitelistText: document.querySelector("#whitelistText"),
   commonReason: document.querySelector("#commonReason"),
   approveAfterSubmit: document.querySelector("#approveAfterSubmit"),
+  loadTypesButton: document.querySelector("#loadTypesButton"),
   dataCheckButton: document.querySelector("#dataCheckButton"),
   runButton: document.querySelector("#runButton"),
   stopButton: document.querySelector("#stopButton"),
+  resetButton: document.querySelector("#resetButton"),
   dataCheckResult: document.querySelector("#dataCheckResult"),
   dataCheckErrors: document.querySelector("#dataCheckErrors"),
   progress: document.querySelector(".progress"),
@@ -63,6 +65,7 @@ void import("./session_keepalive.mjs")
 const phaseLabels = {
   waiting_credentials: "待验证",
   verifying_credentials: "验证中",
+  loading_lock_types: "加载类型",
   credentials_ready: "凭据有效",
   checking_data: "检查数据",
   data_checked: "数据已检查",
@@ -102,9 +105,11 @@ document.querySelectorAll('input[name="inputMode"]').forEach((input) => {
 });
 elements.verifyButton.addEventListener("click", verifyCredentials);
 elements.copyCredentialsButton.addEventListener("click", () => copySavedCredentials());
+elements.loadTypesButton.addEventListener("click", loadLockTypes);
 elements.dataCheckButton.addEventListener("click", checkData);
 elements.runButton.addEventListener("click", runEntries);
 elements.stopButton.addEventListener("click", stopRun);
+elements.resetButton.addEventListener("click", resetBatch);
 elements.themeToggle.addEventListener("click", () => window.WatchdogTheme?.toggleTheme());
 elements.logList.addEventListener("scroll", () => {
   followLog = isNearBottom(elements.logList);
@@ -142,6 +147,12 @@ async function verifyCredentials() {
   });
 }
 
+async function loadLockTypes() {
+  await withBusy(elements.loadTypesButton, "加载中", async () => {
+    render(await request("./api/metadata/load", {}));
+  });
+}
+
 async function checkData() {
   await withBusy(elements.dataCheckButton, "检查中", async () => {
     render(await request("./api/check-data", await inputPayload()));
@@ -157,6 +168,18 @@ async function runEntries() {
 async function stopRun() {
   await withBusy(elements.stopButton, "终止中", async () => {
     render(await request("./api/stop", {}));
+  });
+}
+
+function clearLocalInputs() {
+  elements.excelFile.value = "";
+  elements.pastedText.value = "";
+}
+
+async function resetBatch() {
+  await withBusy(elements.resetButton, "重置中", async () => {
+    clearLocalInputs();
+    render(await request("./api/reset", {}));
   });
 }
 
@@ -244,9 +267,11 @@ function render(state) {
   renderKeepAlive({ ring: elements.keepAliveRing, countdown: elements.keepAliveCountdown, status: elements.keepAliveStatus, detail: elements.keepAliveDetail }, session, keepAliveTimer);
 
   elements.verifyButton.disabled = !state.canVerify;
+  elements.loadTypesButton.disabled = !state.canLoadTypes;
   elements.dataCheckButton.disabled = !state.canCheckData;
   elements.runButton.disabled = !state.canRun;
   elements.stopButton.disabled = !state.canStop;
+  elements.resetButton.disabled = state.canReset === false;
   const inputDisabled = Boolean(state.canStop);
   document.querySelectorAll(
     'input[name="inputMode"], #excelFile, #pastedText, #whitelistText, #commonReason, #approveAfterSubmit',

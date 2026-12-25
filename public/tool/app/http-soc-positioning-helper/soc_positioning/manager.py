@@ -10,6 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from csn2api_runtime.batch_reset import apply_batch_reset
+
 from .input_data import read_input
 from .models import InputPayload
 from .portal_client import PortalSessionExpired, SocPortalClient
@@ -43,7 +45,13 @@ class RunManager:
             value = copy.deepcopy(self.state)
             session = value["session"]
             session["keepAlive"] = self.client.keepalive.status(bool(session["verified"]))
-            value.update({"canVerify": not self._running(), "canCheckData": bool(value["session"]["verified"]) and not self._running(), "canRun": bool(value["session"]["verified"]) and not self._running(), "canStop": self._running()})
+            value.update({
+                "canVerify": not self._running(),
+                "canCheckData": bool(value["session"]["verified"]) and not self._running(),
+                "canRun": bool(value["session"]["verified"]) and not self._running(),
+                "canStop": self._running(),
+                "canReset": True,
+            })
             return value
 
     def _running(self) -> bool:
@@ -163,6 +171,24 @@ class RunManager:
             self.state["phase"], self.state["message"] = "stopping", "正在终止当前批次"
         self.thread.join(timeout=5)  # type: ignore[union-attr]
         return self.snapshot()
+
+    def reset_batch(self) -> dict[str, object]:
+        if self._running():
+            with self.lock:
+                self.stop_event.set()
+                thread = self.thread
+            if thread is not None:
+                thread.join(timeout=10)
+        with self.lock:
+            session = self.state.get("session")
+            self.state = apply_batch_reset(
+                self._initial_state(),
+                session if isinstance(session, dict) else None,
+            )
+            self.result_path = None
+            self.thread = None
+            self.stop_event = threading.Event()
+            return self.snapshot()
 
     def download_path(self) -> Path | None:
         return self.result_path if self.result_path and self.result_path.is_file() else None

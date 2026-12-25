@@ -59,6 +59,9 @@ class LockProtocol:
         self.request_metadata()
 
     def require_metadata(self) -> PortalMetadata:
+        # 统一会话只验门户登录，不自动带锁班类型；首次业务用时再拉录入页动态类型。
+        if self.metadata is None:
+            self.request_metadata()
         if self.metadata is None:
             raise IebContractError("尚未加载当前动态锁班类型")
         return self.metadata

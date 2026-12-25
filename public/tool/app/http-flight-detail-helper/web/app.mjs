@@ -3,7 +3,7 @@ const elements = Object.fromEntries([
   "statusMessage", "statusBadge", "themeToggle", "credentials", "verifyButton", "savedCredentialsPanel",
   "savedCredentials", "copyCredentialsButton", "sessionStatus", "sessionVerified", "sessionVerifiedAt",
   "sessionIdentity", "keepAliveRing", "keepAliveCountdown", "keepAliveStatus", "keepAliveDetail", "queryMode",
-  "excelPanel", "pastePanel", "excelFile", "pastedText", "dataCheckButton", "runButton", "stopButton",
+  "excelPanel", "pastePanel", "excelFile", "pastedText", "dataCheckButton", "runButton", "stopButton", "resetButton",
   "dataCheckResult", "dataCheckErrors", "progressBar", "progressText", "totalCount", "completedCount",
   "successCount", "failedCount", "currentRecord", "resultDownload", "resultsCount", "resultsViewport",
   "resultsEmpty", "resultsTable", "resultsPreviousPage", "resultsNextPage", "resultsPageText",
@@ -128,7 +128,7 @@ function renderState(state = {}) {
   const total = Number(progress.total || 0); const completed = Number(progress.completed || 0); const percent = total ? Math.round(completed / total * 100) : 0;
   elements.progressBar.style.width = `${percent}%`; elements.progressBar.parentElement.setAttribute("aria-valuenow", String(percent));
   elements.progressText.textContent = `${completed} / ${total}`; elements.totalCount.textContent = total; elements.completedCount.textContent = completed; elements.successCount.textContent = progress.success || 0; elements.failedCount.textContent = progress.failed || 0; elements.currentRecord.textContent = progress.current || "-";
-  elements.verifyButton.disabled = state.canVerify === false; elements.dataCheckButton.disabled = state.canCheckData !== true; elements.runButton.disabled = state.canRun !== true; elements.stopButton.disabled = state.canStop !== true;
+  elements.verifyButton.disabled = state.canVerify === false; elements.dataCheckButton.disabled = state.canCheckData !== true; elements.runButton.disabled = state.canRun !== true; elements.stopButton.disabled = state.canStop !== true; elements.resetButton.disabled = state.canReset === false;
   renderCheck(state.checks?.data); renderLogs(state.logs || []); setDownload(state.downloads?.result === true);
   if (state.runId && state.runId !== lastRunId) {
     lastRunId = state.runId;
@@ -147,6 +147,14 @@ elements.verifyButton.addEventListener("click", () => { const credentials = elem
 elements.dataCheckButton.addEventListener("click", () => void payload().then((value) => post("./api/check-data", value)).then(renderState).catch(showError));
 elements.runButton.addEventListener("click", () => { statusTable.followLatest(); detailTable.followLatest(); void payload().then((value) => post("./api/run", value)).then(renderState).catch(showError); });
 elements.stopButton.addEventListener("click", () => void post("./api/stop").then(renderState).catch(showError));
+elements.resetButton.addEventListener("click", () => {
+  elements.excelFile.value = "";
+  elements.pastedText.value = "";
+  statusTable.reset();
+  detailTable.reset();
+  lastRunId = "";
+  void post("./api/reset").then(renderState).catch(showError);
+});
 elements.copyCredentialsButton.addEventListener("click", () => void navigator.clipboard.writeText(savedCredentials).catch(() => showError(new Error("复制失败"))));
 document.querySelectorAll('input[name="inputMode"]').forEach((input) => input.addEventListener("change", () => { const excel = inputMode() === "excel"; elements.excelPanel.hidden = !excel; elements.pastePanel.hidden = excel; }));
 elements.themeToggle.addEventListener("click", () => window.CsnTheme?.toggle?.());

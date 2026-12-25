@@ -127,6 +127,8 @@ def create_server(app_directory: Path, port: int = 0, manager: RunManager | None
                     value = run_manager.run(payload_from_json(payload))
                 elif path == "/api/stop":
                     value = run_manager.stop()
+                elif path == "/api/reset":
+                    value = run_manager.reset_batch()
                 else:
                     self._json({"error": "接口不存在"}, HTTPStatus.NOT_FOUND)
                     return

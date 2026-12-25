@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { resolveFromRoot } from "../../helpers/paths";
 import { isRuntimeGeneratedPath } from "../../../scripts/tool-exports.mjs";
 
-describe("CAAC pilot export delivery", () => {
+describe("菊芳 pilot export delivery", () => {
   it("publishes the app, catalog and dynamic read-only workflow", () => {
     const root = resolveFromRoot("public/tool/app/http-caac-pilot-export-helper");
     const page = readFileSync(`${root}/web/index.html`, "utf8");

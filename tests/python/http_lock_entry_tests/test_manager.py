@@ -31,12 +31,17 @@ class FakeClient:
         self.identity = None
         self.verified_at = ""
         self.session = FakeSession()
+        self.protocol = self
 
     def load_credentials(self, _source):
         self.metadata = parse_portal_metadata(ENTRY_HTML)
         self.identity = {"staffNumber": "900001", "name": "测试用户"}
         self.verified_at = "2026-08-19 10:00:00"
         return self.metadata
+
+    def request_metadata(self):
+        self.metadata = parse_portal_metadata(ENTRY_HTML)
+        return object(), self.metadata
 
     def require_metadata(self):
         if self.metadata is None:
@@ -101,6 +106,60 @@ class HttpLockEntryManagerTest(unittest.TestCase):
                 self.assertTrue(completed["canRun"])
                 self.assertEqual(completed["results"][0]["status"], "成功")
                 self.assertTrue(manager.download_path().is_file())
+            finally:
+                manager.shutdown()
+
+    def test_shared_session_requires_explicit_lock_type_load(self):
+        with tempfile.TemporaryDirectory() as directory:
+            client = FakeClient()
+            manager = RunManager(Path(directory), client=client, runner_factory=FakeRunner)
+            try:
+                manager._state["session"] = {
+                    "verified": True,
+                    "verifiedAt": "2026-12-25 19:00:00",
+                    "typeCount": 0,
+                    "typeVersion": "",
+                    "identity": {"staffNumber": "900001", "name": "测试用户"},
+                }
+                manager._state["phase"] = "credentials_ready"
+                manager._state["message"] = "登录状态由统一会话管理维护"
+                blocked = manager.snapshot()
+                self.assertTrue(blocked["canLoadTypes"])
+                self.assertFalse(blocked["canCheckData"])
+                self.assertFalse(blocked["canRun"])
+
+                loaded = manager.load_lock_types()
+                self.assertGreater(loaded["session"]["typeCount"], 0)
+                self.assertTrue(loaded["canCheckData"])
+                self.assertIn("已加载", loaded["message"])
+                self.assertIn("GDO", client.metadata.lock_types)
+            finally:
+                manager.shutdown()
+
+    def test_reset_batch_clears_results_but_keeps_session(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manager = RunManager(
+                Path(directory),
+                client=FakeClient(),
+                runner_factory=FakeRunner,
+            )
+            try:
+                manager.verify_credentials("JSESSIONID=secret-a; iebJSid=secret-b")
+                manager.run(self.payload())
+                completed = self.wait_for_completion(manager)
+                self.assertTrue(completed["results"])
+                self.assertTrue(manager.download_path().is_file())
+
+                reset = manager.reset_batch()
+                self.assertTrue(reset["canReset"])
+                self.assertTrue(reset["session"]["verified"])
+                self.assertEqual(reset["session"]["identity"]["name"], "测试用户")
+                self.assertEqual(reset["phase"], "credentials_ready")
+                self.assertIn("重置", reset["message"])
+                self.assertEqual(reset["results"], [])
+                self.assertEqual(reset["progress"]["total"], 0)
+                self.assertFalse(reset["downloads"]["result"])
+                self.assertIsNone(manager.download_path())
             finally:
                 manager.shutdown()
 

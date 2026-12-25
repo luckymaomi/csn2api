@@ -11,6 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from csn2api_runtime.batch_reset import apply_batch_reset
+
 from .input_data import read_input
 from .models import InputPayload
 from .portal_client import PortalClient, PortalSessionExpired
@@ -111,12 +113,16 @@ class RunManager:
     def _controls(self, state: dict[str, object]) -> None:
         running = self._is_running()
         verified = bool(state.get("session", {}).get("verified"))
+        type_count = int(state.get("session", {}).get("typeCount") or 0)
+        types_ready = type_count > 0 or self.client.metadata is not None
         state.update(
             {
                 "canVerify": not running,
-                "canCheckData": verified and not running,
-                "canRun": verified and not running,
+                "canLoadTypes": verified and not running,
+                "canCheckData": verified and types_ready and not running,
+                "canRun": verified and types_ready and not running,
                 "canStop": running,
+                "canReset": True,
                 "canReuseSession": verified and not running,
             }
         )
@@ -139,6 +145,39 @@ class RunManager:
         ]
         encoded = json.dumps(source, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(encoded).hexdigest()[:12]
+
+    def load_lock_types(self) -> dict[str, object]:
+        with self._lock:
+            if self._is_running():
+                raise RuntimeError("录入运行中，不能重新加载锁班类型")
+            if not self._state["session"]["verified"]:
+                raise PortalSessionExpired("请先到统一会话管理页验证当前系统登录")
+            self._state["phase"] = "loading_lock_types"
+            self._state["message"] = "正在加载当前动态锁班类型"
+            self._append_log("info", "正在读取门户锁班录入页动态类型")
+        try:
+            self.client.protocol.request_metadata()
+            metadata = self.client.require_metadata()
+        except Exception as error:
+            with self._lock:
+                self.client.metadata = None
+                session = self._state.get("session")
+                if isinstance(session, dict):
+                    session["typeCount"] = 0
+                    session["typeVersion"] = ""
+                self._state["phase"] = "credentials_ready"
+                self._state["message"] = str(error)
+                self._append_log("error", str(error))
+            raise
+        with self._lock:
+            session = self._state["session"]
+            if isinstance(session, dict):
+                session["typeCount"] = len(metadata.lock_types)
+                session["typeVersion"] = self._metadata_version()
+            self._state["phase"] = "credentials_ready"
+            self._state["message"] = f"已加载 {len(metadata.lock_types)} 个当前锁班类型"
+            self._append_log("success", str(self._state["message"]))
+            return self.snapshot()
 
     def verify_credentials(self, credential_text: str) -> dict[str, object]:
         with self._lock:
@@ -355,6 +394,26 @@ class RunManager:
             thread = self._thread
         thread.join(timeout=5)
         return self.snapshot()
+
+    def reset_batch(self) -> dict[str, object]:
+        if self._is_running():
+            with self._lock:
+                self._stop_event.set()
+                self._state["phase"] = "stopping"
+                self._state["message"] = "正在终止以便重置本页任务"
+                thread = self._thread
+            if thread is not None:
+                thread.join(timeout=10)
+        with self._lock:
+            session = self._state.get("session")
+            self._state = apply_batch_reset(
+                self._initial_state(),
+                session if isinstance(session, dict) else None,
+            )
+            self._result_path = ""
+            self._thread = None
+            self._stop_event = threading.Event()
+            return self.snapshot()
 
     def download_path(self) -> Path | None:
         with self._lock:

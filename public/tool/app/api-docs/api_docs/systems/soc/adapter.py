@@ -76,6 +76,11 @@ class SocAdapter:
             "keepAlive": self.keepalive.status(bool(self.cookies)),
         }
 
+    def protocol_for_workbench(self, entry: str) -> SocProtocolClient:
+        if entry != "http-soc-positioning-helper":
+            raise ExecutionError("SOC 工作台没有登记共享协议")
+        return self._core()
+
     def _core(self) -> SocProtocolClient:
         if self.protocol is None or not self.cookies:
             raise SessionExpiredError("请先载入有效 SOC Cookie")

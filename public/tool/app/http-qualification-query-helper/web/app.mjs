@@ -23,6 +23,7 @@ const elements = {
   dataCheckButton: document.querySelector("#dataCheckButton"),
   runButton: document.querySelector("#runButton"),
   stopButton: document.querySelector("#stopButton"),
+  resetButton: document.querySelector("#resetButton"),
   dataCheckResult: document.querySelector("#dataCheckResult"),
   dataCheckErrors: document.querySelector("#dataCheckErrors"),
   progress: document.querySelector(".progress"),
@@ -177,6 +178,12 @@ async function stopQuery() {
   renderState(await postJson("./api/stop"));
 }
 
+async function resetBatch() {
+  elements.excelFile.value = "";
+  elements.pastedText.value = "";
+  renderState(await postJson("./api/reset"));
+}
+
 function showActionError(error) {
   elements.statusMessage.textContent = error.message || String(error);
   elements.statusBadge.textContent = "操作失败";
@@ -286,6 +293,7 @@ function renderState(state) {
   elements.dataCheckButton.disabled = !state.canCheckData;
   elements.runButton.disabled = !state.canRun;
   elements.stopButton.disabled = !state.canStop;
+  elements.resetButton.disabled = state.canReset === false;
 
   elements.progressBar.style.width = `${percent}%`;
   elements.progress.setAttribute("aria-valuenow", String(percent));
@@ -326,6 +334,7 @@ elements.copyCredentialsButton.addEventListener("click", () => copySavedCredenti
 elements.dataCheckButton.addEventListener("click", () => checkData().catch(showActionError));
 elements.runButton.addEventListener("click", () => runQuery().catch(showActionError));
 elements.stopButton.addEventListener("click", () => stopQuery().catch(showActionError));
+elements.resetButton.addEventListener("click", () => resetBatch().catch(showActionError));
 elements.themeToggle.addEventListener("click", () => window.WatchdogTheme?.toggleTheme());
 elements.logList.addEventListener("scroll", () => { followLog = isNearBottom(elements.logList); });
 elements.resultsViewport.addEventListener("scroll", () => { followResults = isNearBottom(elements.resultsViewport); });

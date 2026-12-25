@@ -127,6 +127,8 @@ def create_server(
                     )
                 elif path == "/api/stop":
                     state = run_manager.stop()  # type: ignore[attr-defined]
+                elif path == "/api/reset":
+                    state = run_manager.reset_batch()  # type: ignore[attr-defined]
                 elif path == "/api/start":
                     state = run_manager.start(  # type: ignore[attr-defined]
                         credentials=str(payload.get("credentials") or ""),

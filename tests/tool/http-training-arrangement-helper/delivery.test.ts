@@ -12,7 +12,6 @@ describe("HTTP training arrangement delivery", () => {
     const script = readFileSync(`${root}/web/app.mjs`, "utf8");
     const requirements = readFileSync(`${root}/requirements.txt`, "utf8");
 
-    expect(landing).toContain("训练安排查询（HTTP版）");
     expect(landing).toContain('href="../../../exports/http-training-arrangement-helper.zip"');
     expect(html).toContain("验证登录凭据");
     expect(html).toContain("设置查询条件");

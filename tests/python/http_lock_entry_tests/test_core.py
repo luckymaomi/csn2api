@@ -10,6 +10,7 @@ from .common import APP_DIR, ENTRY_HTML  # noqa: F401
 from http_lock_entry.input_data import normalize_business_date, parse_excel
 from ieb_protocol import credential_summary, parse_credentials
 from ieb_protocol.lock_metadata import parse_portal_metadata
+from ieb_protocol.lock_protocol import LockProtocol
 from ieb_protocol.lock_submission import resolve_lock_reason
 
 
@@ -38,6 +39,17 @@ class HttpLockEntryCoreTest(unittest.TestCase):
         item = metadata.lock_types["GDO"]
         self.assertEqual(resolve_lock_reason(metadata, item), "测试操作员(900000):地面休息")
         self.assertEqual(resolve_lock_reason(metadata, item, "自定义备注"), "自定义备注")
+
+    def test_require_metadata_lazy_loads_when_shared_session_skipped_preload(self):
+        class FakeSession:
+            def request(self, *_args, **_kwargs):
+                return type("Response", (), {"text": ENTRY_HTML})()
+
+        protocol = LockProtocol(FakeSession())
+        self.assertIsNone(protocol.metadata)
+        metadata = protocol.require_metadata()
+        self.assertIn("GDO", metadata.lock_types)
+        self.assertIn("地面休息", metadata.lock_types["GDO"].label)
 
     def test_excel_dates_are_normalized_at_read_boundary(self):
         metadata = parse_portal_metadata(ENTRY_HTML)

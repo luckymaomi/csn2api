@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>航班明细查询（皇帝版）</title>
+    <title>飞行门户航班明细查询</title>
     <script src="./theme.js"></script>
     <link rel="stylesheet" href="./libs/bootstrap.min.css">
     <link rel="stylesheet" href="./theme.css">
@@ -12,7 +12,7 @@
 <body>
     <div class="workspace-shell">
         <header class="workspace-header">
-            <div><h1>航班明细查询（皇帝版）</h1><p id="statusMessage">等待验证登录凭据</p></div>
+            <div><h1>飞行门户航班明细查询</h1><p id="statusMessage">等待验证登录凭据</p></div>
             <div class="header-actions">
                 <span id="statusBadge" class="status-badge is-waiting_credentials">待验证</span>
                 <button id="themeToggle" type="button" class="btn btn-outline-secondary btn-sm">主题</button>
@@ -59,6 +59,7 @@
                     <button id="dataCheckButton" type="button" class="btn btn-outline-secondary" disabled>数据检查</button>
                     <button id="runButton" type="button" class="btn btn-success" disabled>开始查询</button>
                     <button id="stopButton" type="button" class="btn btn-danger" disabled>终止</button>
+                    <button id="resetButton" type="button" class="btn btn-outline-secondary">重置任务</button>
                 </div>
                 <div class="health-check" id="dataCheckResult"><span>数据检查</span><strong>尚未检查</strong></div>
                 <ul id="dataCheckErrors" class="check-errors" hidden></ul>

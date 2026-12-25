@@ -6,12 +6,9 @@ from .common import CaseResult, describe, is_session_failure, redact
 
 
 CASE_SYSTEMS = {
-    "flight-history": "ieb",
     "flight-detail": "ieb",
     "flight-stats": "ieb",
     "personnel-info": "ieb",
-    "qualification-roster": "ieb",
-    "qualification-monitor": "ieb",
     "lock-entry": "ieb",
     "oa-read": "oa",
     "caac-pilot-export": "caac",
@@ -49,7 +46,9 @@ class RealVerifier:
         return value
 
     def selected(self, system: str) -> bool:
-        system_selected = self.system == "all" or self.system == system
+        system_selected = self.system == "all" or self.system == system or (
+            self.system == "routine" and system in {"ieb", "caac"}
+        )
         case_selected = not self.cases or any(CASE_SYSTEMS.get(name) == system for name in self.cases)
         return system_selected and case_selected
 

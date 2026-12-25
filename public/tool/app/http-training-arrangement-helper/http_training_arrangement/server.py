@@ -108,6 +108,8 @@ def create_server(app_root: Path, port: int = 0, manager: RunManager | None = No
                     result = run_manager.run(payload)
                 elif path == "/api/stop":
                     result = run_manager.stop()
+                elif path == "/api/reset":
+                    result = run_manager.reset_batch()
                 elif path == "/api/start":
                     result = run_manager.start(str(payload.get("credentials", "") or ""), payload)
                 else:

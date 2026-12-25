@@ -1,4 +1,4 @@
-"""CAAC 云执照 API 文档与独立 APP 的真实验收用例。"""
+"""菊芳 API 文档与独立 APP 的真实验收用例（技术参数 caac）。"""
 
 from __future__ import annotations
 
