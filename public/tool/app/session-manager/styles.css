@@ -75,13 +75,13 @@ a { color: var(--watchdog-link); }
 
 .session-panel-title {
     margin: 0;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 800;
     line-height: 1.2;
 }
 
 .session-panel[data-mode="rail"] .session-panel-title {
-    font-size: 15px;
+    font-size: 17px;
     line-height: 36px;
 }
 
