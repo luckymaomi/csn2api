@@ -259,6 +259,87 @@ a:focus-visible {
     max-width: 100%;
 }
 
+.slot-rail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 10px;
+}
+
+.slot-hint {
+    margin: 0 0 10px;
+    color: var(--watchdog-text-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.slot-chip {
+    display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    border: 2px solid var(--watchdog-border);
+    border-radius: 999px;
+    background: var(--watchdog-surface);
+}
+
+.slot-chip.is-active {
+    border-color: var(--watchdog-info-border);
+    background: var(--watchdog-info-bg);
+}
+
+.slot-chip.is-locked {
+    border-color: var(--watchdog-border-strong);
+}
+
+.slot-chip-main,
+.slot-chip-lock,
+.slot-chip-remove {
+    min-height: 28px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.slot-chip-main {
+    min-width: 0;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.slot-chip-lock {
+    color: var(--watchdog-info-text);
+}
+
+.slot-chip.is-locked .slot-chip-lock {
+    background: var(--watchdog-surface);
+}
+
+.slot-chip-remove {
+    min-width: 28px;
+    padding-inline: 8px;
+    color: var(--watchdog-text-muted);
+}
+
+.slot-chip-main:hover,
+.slot-chip-lock:hover,
+.slot-chip-remove:hover {
+    background: var(--watchdog-surface-muted);
+}
+
 .field-actions .session-button {
     flex: 1 1 auto;
     min-width: 0;

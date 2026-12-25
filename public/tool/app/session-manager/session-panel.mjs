@@ -1,10 +1,13 @@
 /** Mount unified-session UI into a prepared panel shell. */
 
 import {
+  activatePoolSlot,
   clearSystemSession,
   fetchCredentialBundle,
   fetchSessionSnapshot,
   importCredentialBundle,
+  removePoolSlot,
+  setPoolLocked,
   verifySystemCredentials,
 } from "./session-api.mjs";
 import { renderStatus } from "./session-status.mjs";
@@ -28,6 +31,7 @@ export async function mountSessionPanel(root, options = {}) {
   root.dataset.mode = mode;
 
   const states = new Map();
+  const pools = new Map();
   const timers = new Map();
   let toastTimer = 0;
   let toastHideTimer = 0;
@@ -51,7 +55,6 @@ export async function mountSessionPanel(root, options = {}) {
     node.hidden = false;
     window.clearTimeout(toastTimer);
     window.clearTimeout(toastHideTimer);
-    // Force reflow so repeat toasts still animate in.
     node.classList.remove("is-visible");
     void node.offsetWidth;
     node.classList.add("is-visible");
@@ -68,7 +71,95 @@ export async function mountSessionPanel(root, options = {}) {
     panel.querySelector("[data-toggle]")?.setAttribute("aria-expanded", "true");
   }
 
-  function renderSystem(system, status) {
+  function applyPoolResult(result) {
+    for (const [systemId, status] of Object.entries(result.sessions || {})) {
+      states.set(systemId, status);
+    }
+    if (Object.prototype.hasOwnProperty.call(result, "pools")) {
+      const nextPools = result.pools || {};
+      for (const systemId of [...pools.keys()]) {
+        if (!Object.prototype.hasOwnProperty.call(nextPools, systemId)) pools.delete(systemId);
+      }
+      for (const [systemId, pool] of Object.entries(nextPools)) {
+        pools.set(systemId, pool);
+      }
+    }
+    for (const panel of list.querySelectorAll(".system-section")) {
+      const systemId = panel.dataset.systemId;
+      renderStatus(panel, timers, states.get(systemId));
+      renderSlots(panel, pools.get(systemId));
+    }
+  }
+
+  function slotIdentityLabel(slot) {
+    const identity = slot?.identity || {};
+    const name = String(identity.name || identity.displayName || "").trim();
+    const employee = String(identity.employeeId || identity.empId || "").trim();
+    if (name && employee) return `${name}(${employee})`;
+    if (name || employee) return name || employee;
+    return String(slot?.label || "未命名凭据");
+  }
+
+  function renderSlots(panel, pool) {
+    const rail = panel.querySelector("[data-slot-list]");
+    const hint = panel.querySelector("[data-slot-hint]");
+    if (!(rail instanceof HTMLElement)) return;
+    const slots = Array.isArray(pool?.slots) ? pool.slots : [];
+    rail.replaceChildren();
+    if (!slots.length) {
+      rail.hidden = true;
+      if (hint instanceof HTMLElement) hint.hidden = true;
+      return;
+    }
+    rail.hidden = false;
+    if (hint instanceof HTMLElement) {
+      hint.hidden = !(slots.length >= 2 && !pool?.locked);
+    }
+
+    for (const slot of slots) {
+      const chip = document.createElement("div");
+      chip.className = "slot-chip";
+      if (slot.active) chip.classList.add("is-active");
+      if (slot.locked) chip.classList.add("is-locked");
+      chip.dataset.slotId = String(slot.slotId || "");
+
+      const label = document.createElement("button");
+      label.type = "button";
+      label.className = "slot-chip-main";
+      label.dataset.action = "slot-activate";
+      label.dataset.slotId = String(slot.slotId || "");
+      label.textContent = slotIdentityLabel(slot);
+      if (slot.active) label.title = "当前生效";
+      else label.title = "切换为当前生效";
+
+      chip.append(label);
+
+      if (slot.active) {
+        const lock = document.createElement("button");
+        lock.type = "button";
+        lock.className = "slot-chip-lock";
+        lock.dataset.action = pool?.locked ? "slot-unlock" : "slot-lock";
+        lock.textContent = pool?.locked ? "已锁定" : "锁定";
+        lock.title = pool?.locked
+          ? "解锁后空闲时可轮询保活／切换账号"
+          : "锁定后才能在多账号下执行任务";
+        chip.append(lock);
+      }
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "slot-chip-remove";
+      remove.dataset.action = "slot-remove";
+      remove.dataset.slotId = String(slot.slotId || "");
+      remove.textContent = "×";
+      remove.title = "删除此凭据";
+      chip.append(remove);
+
+      rail.append(chip);
+    }
+  }
+
+  function renderSystem(system, status, pool) {
     const fragment = template.content.cloneNode(true);
     const panel = fragment.querySelector(".system-section");
     const systemId = String(system.id || "");
@@ -97,12 +188,16 @@ export async function mountSessionPanel(root, options = {}) {
     markExpanded(panel);
     list.append(fragment);
     states.set(systemId, status || { ready: false });
+    if (pool) pools.set(systemId, pool);
     renderStatus(panel, timers, states.get(systemId));
+    renderSlots(panel, pools.get(systemId));
   }
 
-  function renderAll(systems, sessions) {
+  function renderAll(systems, sessions, poolMap) {
     list.replaceChildren();
-    for (const system of systems) renderSystem(system, sessions?.[system.id]);
+    for (const system of systems) {
+      renderSystem(system, sessions?.[system.id], poolMap?.[system.id]);
+    }
   }
 
   function refreshStatus() {
@@ -113,12 +208,21 @@ export async function mountSessionPanel(root, options = {}) {
 
   async function loadStatuses() {
     const payload = await fetchSessionSnapshot();
-    if (!list.childElementCount) renderAll(payload.systems || [], payload.sessions || {});
-    else {
+    pools.clear();
+    for (const [systemId, pool] of Object.entries(payload.pools || {})) {
+      pools.set(systemId, pool);
+    }
+    if (!list.childElementCount) {
+      renderAll(payload.systems || [], payload.sessions || {}, payload.pools || {});
+    } else {
       for (const [systemId, status] of Object.entries(payload.sessions || {})) {
         states.set(systemId, status);
       }
-      refreshStatus();
+      for (const panel of list.querySelectorAll(".system-section")) {
+        const systemId = panel.dataset.systemId;
+        renderStatus(panel, timers, states.get(systemId));
+        renderSlots(panel, pools.get(systemId));
+      }
     }
   }
 
@@ -135,9 +239,8 @@ export async function mountSessionPanel(root, options = {}) {
     try {
       const result = await verifySystemCredentials(panel.dataset.systemId, credentials);
       const failed = (result.failed || []).find((item) => item.systemId === panel.dataset.systemId);
-      states.set(panel.dataset.systemId, result.sessions?.[panel.dataset.systemId] || { ready: false });
       input.value = "";
-      renderStatus(panel, timers, states.get(panel.dataset.systemId));
+      applyPoolResult(result);
       if (failed) throw new Error(failed.error || "账号注入失败");
       showNotice(`${panel.querySelector("[data-system-name]").textContent} 账号已注入`);
     } catch (error) {
@@ -149,11 +252,13 @@ export async function mountSessionPanel(root, options = {}) {
 
   async function clearSession(panel) {
     try {
-      const systemId = panel.dataset.systemId;
-      const result = await clearSystemSession(systemId);
-      states.set(systemId, result.sessions?.[systemId] || { ready: false });
+      const result = await clearSystemSession(panel.dataset.systemId);
       panel.querySelector("[data-credentials]").value = "";
-      renderStatus(panel, timers, states.get(systemId));
+      pools.delete(panel.dataset.systemId);
+      applyPoolResult({
+        sessions: result.sessions || {},
+        pools: result.pools || {},
+      });
       showNotice(`${panel.querySelector("[data-system-name]").textContent} 会话已清除`);
     } catch (error) {
       showNotice(error.message || String(error), true);
@@ -175,8 +280,7 @@ export async function mountSessionPanel(root, options = {}) {
   async function importBundle(file) {
     try {
       const result = await importCredentialBundle(JSON.parse(await file.text()));
-      for (const [systemId, status] of Object.entries(result.sessions || {})) states.set(systemId, status);
-      refreshStatus();
+      applyPoolResult(result);
       const failed = result.failed || [];
       showNotice(
         failed.length
@@ -213,16 +317,39 @@ export async function mountSessionPanel(root, options = {}) {
     const button = event.target.closest("[data-action]");
     if (!button) return;
     const panel = button.closest(".system-section");
-    if (button.dataset.action === "verify") await verify(panel);
-    else if (button.dataset.action === "clear") await clearSession(panel);
-    else if (button.dataset.action === "copy") await copyCredential(panel);
-    else if (button.dataset.action === "paste") {
-      try {
-        panel.querySelector("[data-credentials]").value = await navigator.clipboard.readText();
-        panel.querySelector("[data-credentials]").focus();
-      } catch {
-        showNotice("无法读取剪贴板，请在输入框中粘贴", true);
+    if (!panel) return;
+    const systemId = panel.dataset.systemId;
+    const action = button.dataset.action;
+    try {
+      if (action === "verify") await verify(panel);
+      else if (action === "clear") await clearSession(panel);
+      else if (action === "copy") await copyCredential(panel);
+      else if (action === "paste") {
+        try {
+          panel.querySelector("[data-credentials]").value = await navigator.clipboard.readText();
+          panel.querySelector("[data-credentials]").focus();
+        } catch {
+          showNotice("无法读取剪贴板，请在输入框中粘贴", true);
+        }
+      } else if (action === "slot-activate") {
+        const result = await activatePoolSlot(systemId, button.dataset.slotId);
+        applyPoolResult(result);
+        showNotice("已切换当前生效账号");
+      } else if (action === "slot-lock") {
+        const result = await setPoolLocked(systemId, true);
+        applyPoolResult(result);
+        showNotice("已锁定当前账号");
+      } else if (action === "slot-unlock") {
+        const result = await setPoolLocked(systemId, false);
+        applyPoolResult(result);
+        showNotice("已解锁，空闲时可轮询保活");
+      } else if (action === "slot-remove") {
+        const result = await removePoolSlot(systemId, button.dataset.slotId);
+        applyPoolResult(result);
+        showNotice("已删除凭据");
       }
+    } catch (error) {
+      showNotice(error.message || String(error), true);
     }
   });
 
