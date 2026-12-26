@@ -40,17 +40,17 @@ class FakeSession:
 
 
 class SocManagerTests(unittest.TestCase):
-    def test_verification_starts_independent_keepalive(self):
+    def test_verification_reports_session_without_local_keepalive(self):
         client = SocPortalClient(session=FakeSession())
         with tempfile.TemporaryDirectory() as directory:
-            manager = RunManager(Path(directory), client, keepalive_interval_factory=lambda: 60)
+            manager = RunManager(Path(directory), client)
             state = manager.verify("JSESSIONID=session-value")
             self.assertTrue(state["session"]["verified"])
             self.assertEqual(state["session"]["identity"], {"name": "测试用户"})
-            self.assertTrue(state["session"]["keepAlive"]["running"])
-            self.assertEqual(state["session"]["keepAlive"]["state"], "healthy")
+            # 心跳只在 start_all 账号池共享环；独立工作台不挂本地探活
+            self.assertFalse(state["session"]["keepAlive"]["running"])
+            self.assertEqual(state["session"]["keepAlive"]["state"], "stopped")
             manager.shutdown()
-            self.assertFalse(manager.snapshot()["session"]["keepAlive"]["running"])
 
 
 if __name__ == "__main__":

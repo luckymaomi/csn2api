@@ -21,7 +21,7 @@ from .presentation import parse_pilot_detail, parse_pilot_list
 
 
 def random_caac_keepalive_interval() -> int:
-    return random.randint(6, 30)
+    return random.randint(120, 180)
 
 
 class CaacAdapter:

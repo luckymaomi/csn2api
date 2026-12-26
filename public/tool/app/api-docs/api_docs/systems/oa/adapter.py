@@ -20,7 +20,7 @@ from .workflows import execute_count, execute_read
 
 
 def random_oa_keepalive_interval() -> int:
-    return random.randint(6, 30)
+    return random.randint(120, 180)
 
 
 class OaAdapter:

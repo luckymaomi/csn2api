@@ -29,7 +29,7 @@ from .presentation import present_flights, present_json, present_submit, present
 
 
 def random_soc_keepalive_interval() -> int:
-    return random.randint(6, 30)
+    return random.randint(120, 180)
 
 
 class SocAdapter:

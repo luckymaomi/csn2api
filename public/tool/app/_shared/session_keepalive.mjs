@@ -64,7 +64,7 @@ export function renderKeepAlive(elements, session, timer) {
   } else if (countdown.active) {
     detail.textContent = `心跳运行中 · 下次检查约 ${Math.ceil(countdown.remaining)} 秒`;
   } else if (session?.verified) {
-    detail.textContent = "心跳已挂上账号池，每 6-30 秒一次";
+    detail.textContent = "心跳已挂上账号池，每 120-180 秒一次";
   } else {
     detail.textContent = "在账号池注入后启动心跳";
   }
