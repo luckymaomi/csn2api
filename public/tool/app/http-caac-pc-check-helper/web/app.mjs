@@ -71,8 +71,43 @@ function isNearBottom(element) {
   return element.scrollHeight - element.scrollTop - element.clientHeight < 24;
 }
 
+function scopeInputs() {
+  return {
+    pic: document.querySelector("#scopePic"),
+    cp: document.querySelector("#scopeCp"),
+  };
+}
+
 function currentMode() {
-  return document.querySelector('input[name="runMode"]:checked')?.value || "all";
+  const { pic, cp } = scopeInputs();
+  const wantPic = Boolean(pic?.checked);
+  const wantCp = Boolean(cp?.checked);
+  if (wantPic && wantCp) return "all";
+  if (wantPic) return "pic";
+  if (wantCp) return "cp";
+  return "all";
+}
+
+function updateScopeSelection() {
+  const { pic, cp } = scopeInputs();
+  if (!pic || !cp) return;
+  if (!pic.checked && !cp.checked) {
+    pic.checked = true;
+    cp.checked = true;
+  }
+  document.querySelectorAll(".scope-option").forEach((label) => {
+    const input = label.querySelector("input");
+    label.classList.toggle("is-selected", Boolean(input?.checked));
+  });
+  const hint = document.querySelector("#scopeHint");
+  if (!hint) return;
+  if (pic.checked && cp.checked) {
+    hint.textContent = "当前将拉取：机长 + 副驾驶（全部）。勾选后点「开始拉取」才会抓数。";
+  } else if (pic.checked) {
+    hint.textContent = "当前将拉取：仅机长 PC-PIC。勾选后点「开始拉取」才会抓数。";
+  } else {
+    hint.textContent = "当前将拉取：仅副驾驶 PC-CP。勾选后点「开始拉取」才会抓数。";
+  }
 }
 
 function updateSavedCredentials(value) {
@@ -95,7 +130,7 @@ function syncControls() {
   elements.runButton.disabled = !currentState.canRun;
   elements.stopButton.disabled = !currentState.canStop;
   elements.resetButton.disabled = currentState.canReset === false;
-  document.querySelectorAll('input[name="runMode"]').forEach((input) => {
+  document.querySelectorAll('input[name="scope"]').forEach((input) => {
     input.disabled = Boolean(currentState.canStop);
   });
 }
@@ -215,6 +250,9 @@ async function pollStatus() {
   }
 }
 
+document.querySelectorAll('input[name="scope"]').forEach((input) => {
+  input.addEventListener("change", () => updateScopeSelection());
+});
 elements.verifyButton.addEventListener("click", () => verifyCredentials().catch(showActionError));
 elements.copyCredentialsButton.addEventListener("click", () => copyCurrentCredentials());
 elements.runButton.addEventListener("click", () => startRun().catch(showActionError));
@@ -227,6 +265,7 @@ elements.resetButton.addEventListener("click", () => {
 elements.themeToggle.addEventListener("click", () => window.WatchdogTheme?.toggleTheme());
 elements.logList.addEventListener("scroll", () => { followLog = isNearBottom(elements.logList); });
 
+updateScopeSelection();
 syncControls();
 pollStatus();
 window.setInterval(pollStatus, 800);

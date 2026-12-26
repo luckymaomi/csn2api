@@ -23,10 +23,14 @@ describe("菊芳熟练检查 delivery", () => {
     expect(toolsData).toContain("http-caac-pc-check-helper");
     expect(page).toContain("机长 PC-PIC");
     expect(page).toContain("副驾驶 PC-CP");
+    expect(page).toContain('type="checkbox"');
+    expect(page).toContain("scopeHint");
     expect(page).toContain("下载结果 Excel");
     expect(page).toContain("复制凭据");
+    expect(browser).toContain("updateScopeSelection");
     expect(browser).toContain("./results_table.mjs");
     expect(browser).toContain("./api/download");
+    expect(styles).toContain(".scope-option.is-selected");
     expect(styles).toMatch(/\.result-viewport\s*\{[^}]*height:\s*460px;[^}]*overflow:\s*auto;/s);
     expect(resultTable).toContain('querySelector("tbody tr:last-child")');
     expect(server).toContain('"/results_table.mjs"');

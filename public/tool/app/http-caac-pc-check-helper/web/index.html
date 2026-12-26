@@ -61,14 +61,17 @@
 
       <section class="work-panel input-panel" aria-labelledby="inputHeading">
         <div class="panel-heading"><h2 id="inputHeading">2. 拉取范围</h2></div>
-        <div class="mode-switch mode-switch-triple" role="group" aria-label="熟练检查范围">
-          <input class="btn-check" type="radio" name="runMode" id="modeAll" value="all" checked>
-          <label class="btn btn-outline-secondary" for="modeAll">全部</label>
-          <input class="btn-check" type="radio" name="runMode" id="modePic" value="pic">
-          <label class="btn btn-outline-secondary" for="modePic">机长 PC-PIC</label>
-          <input class="btn-check" type="radio" name="runMode" id="modeCp" value="cp">
-          <label class="btn btn-outline-secondary" for="modeCp">副驾驶 PC-CP</label>
+        <div class="scope-switch" role="group" aria-label="熟练检查范围">
+          <label class="scope-option is-selected" for="scopePic">
+            <input type="checkbox" name="scope" id="scopePic" value="pic" checked>
+            <span>机长 PC-PIC</span>
+          </label>
+          <label class="scope-option is-selected" for="scopeCp">
+            <input type="checkbox" name="scope" id="scopeCp" value="cp" checked>
+            <span>副驾驶 PC-CP</span>
+          </label>
         </div>
+        <p id="scopeHint" class="scope-hint">当前将拉取：机长 + 副驾驶（全部）。勾选后点「开始拉取」才会抓数。</p>
         <div class="input-content">
           <dl class="scope-summary">
             <div><dt>接口</dt><dd>熟练检查 pc/list</dd></div>
