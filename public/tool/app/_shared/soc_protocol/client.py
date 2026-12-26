@@ -106,14 +106,11 @@ class SocProtocolClient:
         self.cookies = cookies
         return cookies, self.identity
 
-    def check_session(self) -> None:
-        if not self.cookies:
-            raise SocSessionExpired("尚未验证 SOC 凭据")
-        response = self.request("GET", PAGE_PATH, action="检查 SOC 会话")
-        html = str(getattr(response, "text", "") or "")
-        if "applyFm" not in html or "KkTvlApply" not in html:
-            self.clear_credentials()
-            raise SocSessionExpired("SOC 会话未进入随机置位页面")
+    def check_session(self) -> str:
+        """跑一条注册探活；路径与参数在 keepalive_probes。"""
+        from .keepalive_probes import run_random_probe
+
+        return run_random_probe(self)
 
     def station_suggestions(self, pinyin: str) -> tuple[object, list[str]]:
         response = self.request("POST", SUGGEST_PATH, data={"dataJson": pinyin}, action="查询 SOC 站点建议")

@@ -14,6 +14,7 @@ from ieb_protocol import (
 )
 from ieb_protocol.flight_stats import FlightStatsProtocol
 from ieb_protocol.flight_detail import FlightDetailProtocol
+from ieb_protocol.keepalive_probes import run_random_probe
 from ieb_protocol.lock_protocol import LockProtocol
 from ieb_protocol.personnel import PersonnelProtocol
 from ieb_protocol.training_arrangement import TrainingArrangementProtocol
@@ -185,12 +186,14 @@ class FlightPortalAdapter:
             raise SessionExpiredError("请先载入有效 Cookie")
         return self.training
 
-    def _check_session(self) -> None:
+    def _check_session(self) -> str:
         try:
-            self._flight_stats().check_session()
+            return run_random_probe(self)
         except IebSessionExpired as error:
             self.clear_credentials()
             raise SessionExpiredError(str(error)) from error
+        except IebProtocolError as error:
+            raise ExecutionError(str(error)) from error
 
     def close(self) -> None:
         self.clear_credentials()

@@ -15,6 +15,9 @@ from .credentials import parse_credentials
 BASE_URL = "https://fsop.caac.gov.cn"
 LIST_PATH = "/yzzzm/rygl/queryPilotByParamForPage"
 DETAIL_PATH = "/yzzzm/rygl/queryPilotDetails"
+FLY_HIS_PATH = "/yzzzm/rygl/findPilotFlyHis"
+FLY_TOTAL_PATH = "/yzzzm/rygl/findPilotFlyTotal"
+OPER_LIST_PATH = "/yzzzm/rygl/findPilotOperList"
 DEFAULT_BROWSER_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 Chrome/151 Safari/537.36"
@@ -97,6 +100,8 @@ class CaacProtocolClient:
         self.timeout = timeout
         self.request_lock = RLock()
         self.cookies: dict[str, str] = {}
+        self._probe_pilot_id: str | None = None
+        self._probe_pilot_name: str = ""
         self.session.headers.update({
             "User-Agent": DEFAULT_BROWSER_USER_AGENT,
             "Accept": "application/json, text/javascript, */*; q=0.01",
@@ -108,7 +113,7 @@ class CaacProtocolClient:
     def _url(self, path: str) -> str:
         return urljoin(self.base_url + "/", path.lstrip("/"))
 
-    def _post(self, path: str, data: dict[str, str]) -> requests.Response:
+    def _post(self, path: str, data: dict[str, str], *, referer: str | None = None) -> requests.Response:
         with self.request_lock:
             try:
                 response = self.session.request(
@@ -117,7 +122,7 @@ class CaacProtocolClient:
                     params={"ajaxPrefilter": str(int(time.time() * 1000))},
                     data=data,
                     headers={
-                        "Referer": self._url("/yzzzm/rygl/pilotredirect"),
+                        "Referer": referer or self._url("/yzzzm/rygl/pilotredirect"),
                         "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                     },
                     timeout=self.timeout,
@@ -137,11 +142,14 @@ class CaacProtocolClient:
         for name, value in cookies.items():
             self.session.cookies.set(name, value, domain="fsop.caac.gov.cn", path="/")
         try:
-            _response, _rows, total = self.request_page(1, 1)
+            _response, rows, total = self.request_page(1, 10)
         except Exception:
             self.clear_credentials()
             raise
         self.cookies = cookies
+        from .keepalive_probes import remember_probe_from_rows
+
+        remember_probe_from_rows(self, rows)
         return cookies, total
 
     def request_page(
@@ -248,11 +256,16 @@ class CaacProtocolClient:
         _response, payload = self.request_detail(pilot_id)
         return payload
 
-    def check_session(self) -> None:
-        self.request_page(1, 1)
+    def check_session(self) -> str:
+        """跑一条注册探活；路径与参数在 keepalive_probes。"""
+        from .keepalive_probes import run_random_probe
+
+        return run_random_probe(self)
 
     def clear_credentials(self) -> None:
         self.cookies = {}
+        self._probe_pilot_id = None
+        self._probe_pilot_name = ""
         try:
             self.session.cookies.clear()
         except AttributeError:

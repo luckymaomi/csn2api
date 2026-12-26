@@ -153,8 +153,8 @@ class SocAdapter:
             "body": str(response.text or ""),
         }
 
-    def _check_session(self) -> None:
-        self._call(lambda: self._core().check_session())
+    def _check_session(self) -> str:
+        return str(self._call(lambda: self._core().check_session()) or "")
 
     def close(self) -> None:
         self.clear_credentials()

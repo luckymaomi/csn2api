@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 import time
 from typing import Callable
 
@@ -19,6 +20,10 @@ from ..session_keepalive import SessionKeepAlive
 from .presentation import parse_pilot_detail, parse_pilot_list
 
 
+def random_caac_keepalive_interval() -> int:
+    return random.randint(30, 60)
+
+
 class CaacAdapter:
     """把共享菊芳 protocol core（包名 caac_protocol）暴露为 API 文档单次调试入口。"""
 
@@ -35,7 +40,9 @@ class CaacAdapter:
         self.protocol: CaacProtocolClient | None = None
         self.cookies: dict[str, str] = {}
         self.keepalive = SessionKeepAlive(
-            keepalive_interval_factory or (lambda: 45), timeout_seconds, "caac-cookie-keepalive",
+            keepalive_interval_factory or random_caac_keepalive_interval,
+            timeout_seconds,
+            "caac-cookie-keepalive",
         )
 
     def load_credentials(self, source: str) -> dict[str, object]:
@@ -125,11 +132,11 @@ class CaacAdapter:
             "data": data, "body": str(response.text or ""),
         }
 
-    def _check_session(self) -> None:
-        self._call(lambda: self._core().check_session())
+    def _check_session(self) -> str:
+        return str(self._call(lambda: self._core().check_session()) or "")
 
     def close(self) -> None:
         self.clear_credentials()
 
 
-__all__ = ["CaacAdapter"]
+__all__ = ["CaacAdapter", "random_caac_keepalive_interval"]

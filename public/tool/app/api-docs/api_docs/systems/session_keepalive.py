@@ -26,8 +26,9 @@ class SessionKeepAlive:
         self.last_checked_at = ""
         self.next_interval_seconds = 0
         self.error = ""
+        self.last_probe_summary = ""
 
-    def start(self, check: Callable[[], None]) -> None:
+    def start(self, check: Callable[[], object | None]) -> None:
         self.stop_event = Event()
         self.thread = Thread(
             target=self._run,
@@ -47,12 +48,16 @@ class SessionKeepAlive:
             self.state = "stopped"
             self.next_interval_seconds = 0
             self.error = ""
+            self.last_probe_summary = ""
 
-    def record_success(self) -> None:
+    def record_success(self, summary: str = "") -> None:
         with self.lock:
             self.state = "healthy"
             self.error = ""
             self.last_checked_at = self._now()
+            text = str(summary or "").strip()
+            if text:
+                self.last_probe_summary = text
 
     def mark_expired(self) -> None:
         self.stop_event.set()
@@ -61,6 +66,7 @@ class SessionKeepAlive:
             self.last_checked_at = self._now()
             self.next_interval_seconds = 0
             self.error = ""
+            self.last_probe_summary = ""
 
     def status(self, ready: bool) -> dict[str, object]:
         with self.lock:
@@ -70,9 +76,10 @@ class SessionKeepAlive:
                 "lastCheckedAt": self.last_checked_at,
                 "nextIntervalSeconds": self.next_interval_seconds,
                 "error": self.error,
+                "lastProbeSummary": self.last_probe_summary,
             }
 
-    def _run(self, check: Callable[[], None]) -> None:
+    def _run(self, check: Callable[[], object | None]) -> None:
         while not self.stop_event.is_set():
             interval = max(1, int(self.interval_factory()))
             with self.lock:
@@ -82,7 +89,7 @@ class SessionKeepAlive:
             with self.lock:
                 self.state = "checking"
             try:
-                check()
+                result = check()
             except SessionExpiredError:
                 self.mark_expired()
                 break
@@ -92,7 +99,8 @@ class SessionKeepAlive:
                     self.error = str(error)
                     self.last_checked_at = self._now()
             else:
-                self.record_success()
+                summary = result if isinstance(result, str) else ""
+                self.record_success(summary)
 
     @staticmethod
     def _now() -> str:

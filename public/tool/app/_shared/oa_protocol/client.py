@@ -147,8 +147,11 @@ class OaProtocolClient:
         self.identity = identity
         return response, identity
 
-    def check_session(self) -> None:
-        self.fetch_identity()
+    def check_session(self) -> str:
+        """跑一条注册探活；路径与参数在 keepalive_probes。"""
+        from .keepalive_probes import run_random_probe
+
+        return run_random_probe(self)
 
     def waiting_payload(self, page_index: int, page_size: int | None = None) -> dict[str, object]:
         payload = copy.deepcopy(self.waiting_template) if self.waiting_template else {}

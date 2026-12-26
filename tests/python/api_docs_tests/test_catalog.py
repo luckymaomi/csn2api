@@ -46,9 +46,10 @@ class CatalogTests(unittest.TestCase):
             ["基础信息", "技术等级", "运行资格", "训练检查记录"],
         )
         systems = self.catalog.as_dict()["systems"]
-        self.assertEqual([system["id"] for system in systems], ["flight-portal", "oa", "soc", "caac-fsop"])
+        self.assertEqual([system["id"] for system in systems], ["flight-portal", "caac-fsop", "oa", "soc"])
         self.assertEqual(systems[0]["navigationUrl"], "https://ieb.csair.com/index/index")
-        self.assertEqual(systems[1]["credentialRequestUrl"], "https://work.csair.com/oai/work/box/query/waiting")
+        self.assertEqual(systems[1]["credentialRequestUrl"], "https://fsop.caac.gov.cn/yzzzm/rygl/findAllRole")
+        self.assertEqual(systems[2]["credentialRequestUrl"], "https://work.csair.com/oai/work/box/query/waiting")
         self.assertEqual(self.catalog.as_dict()["schemaVersion"], 2)
 
     def test_request_roles_separate_sessions_execution_and_related_requests(self) -> None:

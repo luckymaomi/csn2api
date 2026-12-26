@@ -22,6 +22,22 @@
       }
     },
     {
+      "id": "caac-fsop",
+      "name": "菊芳",
+      "shortName": "菊芳",
+      "navigationUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/pilotredirect",
+      "credentialRequestUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/findAllRole",
+      "credentialInputLabel": "菊芳 Cookie Header 或 Copy as cURL",
+      "credentialPlaceholder": "粘贴 findAllRole 请求的完整 Copy as cURL 或 Cookie Header",
+      "credentialSteps": [
+        "打开菊芳并登录。",
+        "F12 Network 勾选 Fetch/XHR，找到 findAllRole。",
+        "Copy as cURL 后粘贴并点注入账号。"
+      ],
+      "credentialNote": "",
+      "session": { "validationRequestRef": "caac-pilot-export.pilot-list-session", "identityRequestRef": "caac-pilot-export.pilot-list-session", "keepAliveRequestRef": "caac-pilot-export.pilot-list-session" }
+    },
+    {
       "id": "oa",
       "name": "OA 协同办公",
       "shortName": "OA",
@@ -60,22 +76,6 @@
         "identityRequestRef": "soc-positioning.navigation-page",
         "keepAliveRequestRef": "soc-positioning.entry-page"
       }
-    },
-    {
-      "id": "caac-fsop",
-      "name": "菊芳",
-      "shortName": "菊芳",
-      "navigationUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/pilotredirect",
-      "credentialRequestUrl": "https://fsop.caac.gov.cn/yzzzm/rygl/findAllRole",
-      "credentialInputLabel": "菊芳 Cookie Header 或 Copy as cURL",
-      "credentialPlaceholder": "粘贴 findAllRole 请求的完整 Copy as cURL 或 Cookie Header",
-      "credentialSteps": [
-        "打开菊芳并登录。",
-        "F12 Network 勾选 Fetch/XHR，找到 findAllRole。",
-        "Copy as cURL 后粘贴并点注入账号。"
-      ],
-      "credentialNote": "",
-      "session": { "validationRequestRef": "caac-pilot-export.pilot-list-session", "identityRequestRef": "caac-pilot-export.pilot-list-session", "keepAliveRequestRef": "caac-pilot-export.pilot-list-session" }
     }
   ],
   "modules": [

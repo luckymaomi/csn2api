@@ -102,9 +102,9 @@ class OaAdapter:
         except OaProtocolError as error:
             raise ExecutionError(str(error)) from error
 
-    def _check_session(self) -> None:
+    def _check_session(self) -> str:
         try:
-            self._core().check_session()
+            return str(self._core().check_session() or "")
         except OaSessionExpired as error:
             self.clear_credentials()
             raise SessionExpiredError(str(error)) from error

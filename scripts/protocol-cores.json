@@ -1,12 +1,5 @@
 [
   {
-    "systemId": "caac-fsop",
-    "protocol": "caac_protocol",
-    "apiPackage": "caac",
-    "catalogModules": ["caac-pilot-export"],
-    "targets": ["api-docs", "http-caac-pilot-export-helper"]
-  },
-  {
     "systemId": "flight-portal",
     "protocol": "ieb_protocol",
     "apiPackage": "flight_portal",
@@ -25,6 +18,13 @@
       "http-qualification-query-helper",
       "http-training-arrangement-helper"
     ]
+  },
+  {
+    "systemId": "caac-fsop",
+    "protocol": "caac_protocol",
+    "apiPackage": "caac",
+    "catalogModules": ["caac-pilot-export"],
+    "targets": ["api-docs", "http-caac-pilot-export-helper"]
   },
   {
     "systemId": "oa",

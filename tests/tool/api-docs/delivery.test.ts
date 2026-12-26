@@ -42,9 +42,10 @@ describe("API docs delivery", () => {
       "SOC 随机置位申请接口",
       "菊芳飞行员信息接口"
     ]));
-    expect(index.systems.map((system: { id: string }) => system.id)).toEqual(["flight-portal", "oa", "soc", "caac-fsop"]);
+    expect(index.systems.map((system: { id: string }) => system.id)).toEqual(["flight-portal", "caac-fsop", "oa", "soc"]);
     expect(index.systems[0].navigationUrl).toBe("https://ieb.csair.com/index/index");
-    expect(index.systems[1].credentialRequestUrl).toBe("https://work.csair.com/oai/work/box/query/waiting");
+    expect(index.systems[1].credentialRequestUrl).toBe("https://fsop.caac.gov.cn/yzzzm/rygl/findAllRole");
+    expect(index.systems[2].credentialRequestUrl).toBe("https://work.csair.com/oai/work/box/query/waiting");
     const lockCatalog = JSON.parse(readFileSync(`${root}/catalog/lock-entry.json`, "utf8"));
     expect(lockCatalog.endpoints).toHaveLength(2);
     expect(lockCatalog.endpoints.map((endpoint: { id: string }) => endpoint.id)).toEqual([
