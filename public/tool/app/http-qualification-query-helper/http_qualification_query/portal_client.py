@@ -31,7 +31,6 @@ from ieb_protocol.personnel_contract import (
 )
 
 from .models import QueryRecord, QueryResult
-from .session_keepalive import SessionKeepAlive, random_keepalive_interval
 
 
 PortalError = IebProtocolError
@@ -53,17 +52,11 @@ class PortalClient:
         session: requests.Session | object | None = None,
         base_url: str = BASE_URL,
         timeout: int = 30,
-        keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
     ) -> None:
         self.ieb = IebSession(session, base_url, timeout)
         self.protocol = PersonnelProtocol(self.ieb)
         self.session = self.ieb.session
         self.request_lock = self.ieb.request_lock
-        self.keepalive = SessionKeepAlive(
-            keepalive_interval_factory,
-            timeout,
-            "http-qualification-query-cookie-keepalive",
-        )
         self.copyable_credentials = ""
         self.verified_at = ""
 
@@ -121,11 +114,9 @@ class PortalClient:
         self.ieb.clear_credentials()
 
     def clear_credentials(self) -> None:
-        self.keepalive.stop()
         self.invalidate_credentials()
 
     def close(self) -> None:
-        self.keepalive.stop()
         self.ieb.close()
 
 

@@ -84,7 +84,7 @@ def create_server(app_root: Path, port: int = 0, manager: RunManager | None = No
                 "/": web_root / "index.html",
                 "/index.html": web_root / "index.html",
                 "/app.mjs": web_root / "app.mjs",
-                "/session_keepalive.mjs": web_root / "session_keepalive.mjs",
+                "/session_keepalive.mjs": (web_root.parent.parent / "_shared" / "session_keepalive.mjs"),
                 "/styles.css": web_root / "styles.css",
                 "/theme.css": shared("theme.css"),
                 "/theme.js": shared("theme.js"),

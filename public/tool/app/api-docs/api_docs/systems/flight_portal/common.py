@@ -7,7 +7,8 @@ from ...catalog import EndpointRecord
 
 
 def random_keepalive_interval() -> int:
-    return random.randint(30, 60)
+    # 20～30 秒：像人偶尔点一下页面，又不至于刷太勤
+    return random.randint(20, 30)
 
 
 def required(supplied: dict[str, object], name: str, label: str) -> str:

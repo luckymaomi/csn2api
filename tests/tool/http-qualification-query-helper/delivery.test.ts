@@ -12,7 +12,9 @@ describe("HTTP qualification query delivery", () => {
     const pythonEntries = readdirSync(root).filter((name) => name.endsWith(".py")).sort();
 
     expect(pythonEntries).toEqual(["start.py"]);
-    expect(landing).toContain('href="../../../exports/http-qualification-query-helper.zip"');
+    expect(landing).toContain("start_all.py");
+    expect(landing).not.toContain("下载独立应用");
+    expect(landing).not.toMatch(/exports\/[^"']+\.zip/);
     expect(workbench).toContain("验证 Cookie");
     expect(workbench).toContain("数据健康检查");
     expect(workbench).toContain("开始查询");

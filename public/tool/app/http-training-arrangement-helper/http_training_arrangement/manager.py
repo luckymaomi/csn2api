@@ -10,13 +10,13 @@ from pathlib import Path
 from typing import Callable
 
 from csn2api_runtime.batch_reset import apply_batch_reset
+from csn2api_runtime.shared_sessions import keepalive_status_for
 
 from .exporter import ResultExporter
 from .area_defaults import AREA_DEFAULTS, AreaCategory, ResolvedAreaCategory, area_details, resolve_area_defaults
 from .models import Event, QueryInput
 from .portal_client import PortalClient, PortalSessionExpired
 from .runner import AreaDefaultRunner, QueryRunner
-from .session_keepalive import random_keepalive_interval
 
 
 SECRET_PATTERN = re.compile(r"(?i)(JSESSIONID|iebJSid)\s*=\s*[^;\s]+")
@@ -41,12 +41,9 @@ class RunManager:
         self,
         output_directory: Path,
         client: PortalClient | None = None,
-        keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
     ) -> None:
         self.output_directory = Path(output_directory)
-        self.client = client or PortalClient(keepalive_interval_factory=keepalive_interval_factory)
-        if client is not None and hasattr(client, "keepalive"):
-            client.keepalive.interval_factory = keepalive_interval_factory
+        self.client = client or PortalClient()
         self._lock = threading.RLock()
         self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
@@ -78,24 +75,7 @@ class RunManager:
         logs.append({"level": level, "message": SECRET_PATTERN.sub(r"\1=[已隐藏]", message), "time": datetime.now().strftime("%H:%M:%S")})
         del logs[:-100]
 
-    def _start_keepalive(self) -> None:
-        keepalive = getattr(self.client, "keepalive", None)
-        check = getattr(self.client, "check_session", None)
-        if keepalive is None or not callable(check):
-            return
-        keepalive.record_success()
-        keepalive.start(check, lambda error: isinstance(error, PortalSessionExpired), self._handle_keepalive_expired)
 
-    def _handle_keepalive_expired(self) -> None:
-        self.client.invalidate_credentials()
-        with self._lock:
-            self._stop_event.set()
-            session = self._state["session"]
-            assert isinstance(session, dict)
-            session.update({"verified": False, "identity": None, "cookieCount": 0})
-            self._state["phase"] = "session_expired"
-            self._state["message"] = "保活检查发现登录凭据已失效"
-            self._append_log("error", str(self._state["message"]))
 
     def snapshot(self) -> dict[str, object]:
         with self._lock:
@@ -103,7 +83,7 @@ class RunManager:
             keepalive = getattr(self.client, "keepalive", None)
             session = state.get("session")
             if isinstance(session, dict) and keepalive is not None:
-                session["keepAlive"] = keepalive.status(bool(session.get("verified")))
+                session["keepAlive"] = keepalive_status_for(self.client, bool(session.get("verified")))
             verified = isinstance(session, dict) and session.get("verified") is True
             state.update({
                 "canVerify": not self._running(),
@@ -121,7 +101,6 @@ class RunManager:
                 raise RuntimeError("查询运行中，不能更换登录凭据")
             self._state["phase"] = "verifying_credentials"
             self._state["message"] = "正在验证登录凭据"
-        self._stop_keepalive()
         try:
             summary = self.client.load_credentials(source)
         except Exception as error:
@@ -135,7 +114,6 @@ class RunManager:
             self._state["session"] = {"verified": True, **summary}
             self._state["phase"] = "credentials_ready"
             self._state["message"] = "登录凭据有效，请加载训练类别"
-            self._start_keepalive()
             self._append_log("success", "凭据验证成功，纯 HTTP 查询接口已就绪")
             state = self.snapshot()
             credentials = str(getattr(self.client, "copyable_credentials", "") or "")
@@ -417,14 +395,9 @@ class RunManager:
             path = self._downloads.get(str(download_id or ""))
             return path if path is not None and path.is_file() else None
 
-    def _stop_keepalive(self) -> None:
-        keepalive = getattr(self.client, "keepalive", None)
-        if keepalive is not None:
-            keepalive.stop()
 
     def shutdown(self) -> None:
         self._stop_event.set()
         if self._thread is not None and self._thread.is_alive():
             self._thread.join(timeout=10)
-        self._stop_keepalive()
         self.client.close()

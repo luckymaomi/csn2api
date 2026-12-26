@@ -1,8 +1,9 @@
-"""局方探活注册表：心跳只负责抽一条执行；路径与参数写在本篇。"""
+"""局方探活注册表：心跳抽一条真实只读请求；摘要落到具体飞行员，近 10 次去重。"""
 
 from __future__ import annotations
 
 import random
+from collections import deque
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Callable
@@ -16,6 +17,11 @@ from .client import (
     _json,
     _text,
 )
+
+_RECENT_LIMIT = 10
+_recent_probe_ids: deque[str] = deque(maxlen=_RECENT_LIMIT)
+_recent_pilot_ids: deque[str] = deque(maxlen=_RECENT_LIMIT)
+_recent_summary_keys: deque[str] = deque(maxlen=_RECENT_LIMIT)
 
 
 @dataclass(frozen=True)
@@ -35,20 +41,36 @@ def _pilot_label(client: CaacProtocolClient, row: dict[str, Any] | None = None) 
     return "一名飞行员"
 
 
+def _remember_summary(summary: str) -> str:
+    key = str(summary or "").strip()
+    if key:
+        _recent_summary_keys.append(key)
+    return key
+
+
 def remember_probe_from_rows(client: CaacProtocolClient, rows: list[dict[str, Any]]) -> None:
     candidates = [row for row in rows if _text(row.get("pilotId"))]
     if not candidates:
         return
-    chosen = random.choice(candidates)
-    client._probe_pilot_id = _text(chosen.get("pilotId"))
+    recent = set(_recent_pilot_ids)
+    fresh = [row for row in candidates if _text(row.get("pilotId")) not in recent]
+    chosen = random.choice(fresh or candidates)
+    pilot_id = _text(chosen.get("pilotId"))
+    client._probe_pilot_id = pilot_id
     client._probe_pilot_name = _text(
         chosen.get("pilotname") or chosen.get("pilotName") or chosen.get("name")
     )
+    if pilot_id:
+        _recent_pilot_ids.append(pilot_id)
 
 
 def _ensure_probe_pilot(client: CaacProtocolClient) -> str | None:
-    if client._probe_pilot_id and random.random() > 0.28:
-        return client._probe_pilot_id
+    current = _text(client._probe_pilot_id)
+    recent = set(_recent_pilot_ids)
+    # 已记住且不在近 10 次黑名单里，偶发复用；否则强制换新人
+    if current and current not in recent and random.random() > 0.65:
+        _recent_pilot_ids.append(current)
+        return current
     page = random.randint(1, 3)
     rows_size = random.choice([5, 10])
     try:
@@ -101,8 +123,8 @@ def _run_list_browse(client: CaacProtocolClient) -> str:
         _response, rows, _total = client.request_page(1, 1)
         remember_probe_from_rows(client, rows)
         shown_page = 1
-    label = _pilot_label(client, rows[0] if rows else None)
-    return f"名单第{shown_page}页 · 抽到{label}"
+    label = _pilot_label(client)
+    return _remember_summary(f"名单第{shown_page}页抽到 {label}")
 
 
 def _run_detail(client: CaacProtocolClient) -> str:
@@ -114,7 +136,7 @@ def _run_detail(client: CaacProtocolClient) -> str:
         client
     )
     client._probe_pilot_name = name
-    return f"{name} · 详情已打开"
+    return _remember_summary(f"{name} 详情已打开")
 
 
 def _run_fly_his(client: CaacProtocolClient) -> str:
@@ -122,31 +144,37 @@ def _run_fly_his(client: CaacProtocolClient) -> str:
     if not pilot_id:
         return _run_list_browse(client)
     client._post(FLY_HIS_PATH, {"pilotId": pilot_id}, referer=_fly_referer(client, pilot_id))
-    return f"{_pilot_label(client)} · 飞行经历已取到"
+    return _remember_summary(f"{_pilot_label(client)} 飞行经历已取到")
 
 
 def _run_fly_total(client: CaacProtocolClient) -> str:
     pilot_id = _ensure_probe_pilot(client)
     if not pilot_id:
         return _run_list_browse(client)
-    days = random.randint(60, 120)
-    end = date.today()
-    start = end - timedelta(days=days)
-    response = client._post(
-        FLY_TOTAL_PATH,
-        {
-            "pilotId": pilot_id,
-            "type": "OPER",
-            "startDate": start.isoformat(),
-            "endDate": end.isoformat(),
-        },
-        referer=_fly_referer(client, pilot_id),
-    )
-    hours = _sum_fly_text(_json(response))
-    label = _pilot_label(client)
-    if hours:
-        return f"{label} · 近{days}天 OPER {hours}"
-    return f"{label} · 近{days}天飞行合计已取到"
+    for _ in range(5):
+        days = random.randint(60, 120)
+        end = date.today()
+        start = end - timedelta(days=days)
+        response = client._post(
+            FLY_TOTAL_PATH,
+            {
+                "pilotId": pilot_id,
+                "type": "OPER",
+                "startDate": start.isoformat(),
+                "endDate": end.isoformat(),
+            },
+            referer=_fly_referer(client, pilot_id),
+        )
+        hours = _sum_fly_text(_json(response))
+        label = _pilot_label(client)
+        summary = (
+            f"{label} 近{days}天 OPER {hours}"
+            if hours
+            else f"{label} 近{days}天飞行合计已取到"
+        )
+        if summary not in set(_recent_summary_keys):
+            return _remember_summary(summary)
+    return _remember_summary(f"{_pilot_label(client)} 飞行合计已取到")
 
 
 def _run_oper_list(client: CaacProtocolClient) -> str:
@@ -169,20 +197,24 @@ def _run_oper_list(client: CaacProtocolClient) -> str:
         },
         referer=_fly_referer(client, pilot_id),
     )
-    return f"{_pilot_label(client)} · 运行列表已取到"
+    return _remember_summary(f"{_pilot_label(client)} 近{days}天运行列表已取到")
 
 
 CAAC_KEEPALIVE_PROBES: tuple[_Probe, ...] = (
     _Probe("list_browse", 2, _run_list_browse),
-    _Probe("detail", 1, _run_detail),
-    _Probe("fly_his", 1, _run_fly_his),
+    _Probe("detail", 2, _run_detail),
+    _Probe("fly_his", 2, _run_fly_his),
     _Probe("fly_total", 1, _run_fly_total),
     _Probe("oper_list", 1, _run_oper_list),
 )
 
 
 def pick_probe(probes: tuple[_Probe, ...] = CAAC_KEEPALIVE_PROBES) -> _Probe:
-    return random.choices(probes, weights=[item.weight for item in probes], k=1)[0]
+    recent = set(_recent_probe_ids)
+    candidates = [item for item in probes if item.id not in recent] or list(probes)
+    chosen = random.choices(candidates, weights=[item.weight for item in candidates], k=1)[0]
+    _recent_probe_ids.append(chosen.id)
+    return chosen
 
 
 def run_random_probe(client: CaacProtocolClient) -> str:
@@ -193,9 +225,21 @@ def run_random_probe(client: CaacProtocolClient) -> str:
         return _run_list_browse(client)
 
 
+def reset_probe_memory() -> None:
+    _recent_probe_ids.clear()
+    _recent_pilot_ids.clear()
+    _recent_summary_keys.clear()
+
+
+def reset_probe_memory_for_tests() -> None:
+    reset_probe_memory()
+
+
 __all__ = [
     "CAAC_KEEPALIVE_PROBES",
     "pick_probe",
     "remember_probe_from_rows",
+    "reset_probe_memory",
+    "reset_probe_memory_for_tests",
     "run_random_probe",
 ]

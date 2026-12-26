@@ -9,7 +9,6 @@ from ieb_protocol import IebContractError, IebSession, IebSessionExpired, creden
 from ieb_protocol.flight_detail import FlightDetailProtocol
 
 from .models import MonthOutcome, QueryRecord
-from .session_keepalive import SessionKeepAlive, random_keepalive_interval
 
 
 PortalError = RuntimeError
@@ -17,10 +16,13 @@ PortalSessionExpired = IebSessionExpired
 
 
 class PortalClient:
-    def __init__(self, session_factory: Callable[[], requests.Session] = requests.Session, timeout_seconds: int = 30, keepalive_interval_factory: Callable[[], int] = random_keepalive_interval) -> None:
+    def __init__(
+        self,
+        session_factory: Callable[[], requests.Session] = requests.Session,
+        timeout_seconds: int = 30,
+    ) -> None:
         self.session_factory = session_factory
         self.timeout_seconds = timeout_seconds
-        self.keepalive = SessionKeepAlive(keepalive_interval_factory, timeout_seconds, "http-flight-detail-cookie-keepalive")
         self.ieb: IebSession | None = None
         self.protocol: FlightDetailProtocol | None = None
         self.copyable_credentials = ""
@@ -70,7 +72,6 @@ class PortalClient:
         self.ieb = self.protocol = None
 
     def clear_credentials(self) -> None:
-        self.keepalive.stop()
         self.invalidate_credentials()
 
     def close(self) -> None:

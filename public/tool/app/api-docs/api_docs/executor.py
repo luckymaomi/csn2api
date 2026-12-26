@@ -26,6 +26,7 @@ class ApiExecutor:
         keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
     ) -> None:
         self.catalog = catalog
+        # 心跳间隔按系统各自默认；仅飞行门户吃 executor 注入的工厂（测试可钉死秒数）。
         self.adapters = {
             "flight-portal": FlightPortalAdapter(
                 catalog,
@@ -33,24 +34,9 @@ class ApiExecutor:
                 timeout_seconds,
                 keepalive_interval_factory,
             ),
-            "oa": OaAdapter(
-                catalog,
-                session_factory,
-                None,
-                keepalive_interval_factory,
-            ),
-            "soc": SocAdapter(
-                catalog,
-                session_factory,
-                timeout_seconds,
-                keepalive_interval_factory,
-            ),
-            "caac-fsop": CaacAdapter(
-                catalog,
-                session_factory,
-                timeout_seconds,
-                keepalive_interval_factory,
-            ),
+            "oa": OaAdapter(catalog, session_factory),
+            "soc": SocAdapter(catalog, session_factory, timeout_seconds),
+            "caac-fsop": CaacAdapter(catalog, session_factory, timeout_seconds),
         }
         self.credential_lock = Lock()
         self.credential_exports: dict[str, str] = {}

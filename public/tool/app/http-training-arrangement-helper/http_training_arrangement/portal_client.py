@@ -17,7 +17,6 @@ from ieb_protocol.training_arrangement import TrainingArrangementProtocol
 from ieb_protocol.training_arrangement_models import TrainingOption, TrainingWindow
 
 from .models import QueryInput
-from .session_keepalive import SessionKeepAlive, random_keepalive_interval
 
 
 PortalError = IebProtocolError
@@ -32,13 +31,9 @@ class PortalClient:
         session: requests.Session | object | None = None,
         base_url: str = BASE_URL,
         timeout: int = 60,
-        keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
     ) -> None:
         self.ieb = IebSession(session, base_url, timeout)
         self.protocol = TrainingArrangementProtocol(self.ieb)
-        self.keepalive = SessionKeepAlive(
-            keepalive_interval_factory, timeout, "http-training-arrangement-cookie-keepalive"
-        )
         self.copyable_credentials = ""
         self.verified_at = ""
         self.options: list[TrainingOption] = []
@@ -99,11 +94,9 @@ class PortalClient:
         self.ieb.clear_credentials()
 
     def clear_credentials(self) -> None:
-        self.keepalive.stop()
         self.invalidate_credentials()
 
     def close(self) -> None:
-        self.keepalive.stop()
         self.ieb.close()
 
 

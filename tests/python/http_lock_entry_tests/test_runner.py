@@ -55,6 +55,11 @@ class RecordingClient:
         self.calls.append(("approve", [row["记录ID"] for row in rows], reason))
         return "通过成功"
 
+    def approve_submitted_record(self, record, identity, reason):
+        # 模拟：待审批列表勾选后的真实记录 ID（不是提交结果页上的 ID）
+        self.calls.append(("approve_submitted", record.get("员工号"), identity.employee_id, reason))
+        return self.approve_records([{"记录ID": "pending-from-wait-list"}], reason)
+
 
 class HttpLockEntryRunnerTest(unittest.TestCase):
     def record(self):
@@ -136,7 +141,11 @@ class HttpLockEntryRunnerTest(unittest.TestCase):
         )
         summary = runner.run([self.record()])
         self.assertEqual(summary["success"], 1)
-        self.assertEqual([call[0] for call in client.calls], ["validate", "submit", "approve"])
+        self.assertEqual(
+            [call[0] for call in client.calls],
+            ["validate", "submit", "approve_submitted", "approve"],
+        )
+        self.assertEqual(client.calls[2][1:], ("900001", "900001", "批量测试"))
         self.assertEqual(store.rows[-1]["status"], "已通过并锁班")
 
 

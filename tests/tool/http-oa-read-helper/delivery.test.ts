@@ -14,7 +14,9 @@ describe("HTTP OA read helper delivery", () => {
     const pythonEntries = readdirSync(root).filter((name) => name.endsWith(".py")).sort();
 
     expect(pythonEntries).toEqual(["start.py"]);
-    expect(landing).toContain('href="../../../exports/http-oa-read-helper.zip"');
+    expect(landing).toContain("start_all.py");
+    expect(landing).not.toContain("下载独立应用");
+    expect(landing).not.toMatch(/exports\/[^"']+\.zip/);
     expect(workbench).toContain("验证凭据");
     expect(workbench).toContain("扫描全部待办");
     expect(workbench).toContain("开始已阅");

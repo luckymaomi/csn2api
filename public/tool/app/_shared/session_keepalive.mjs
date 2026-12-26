@@ -41,22 +41,31 @@ export function renderKeepAlive(elements, session, timer) {
     ring.setAttribute(
       "aria-label",
       countdown.active
-        ? `下次保活将在 ${Math.ceil(countdown.remaining)} 秒后发送`
-        : "等待登录凭据验证",
+        ? `下次心跳将在 ${Math.ceil(countdown.remaining)} 秒后发送`
+        : "等待账号池注入",
     );
   }
   if (number) number.textContent = countdown.active ? String(Math.ceil(countdown.remaining)) : "--";
-  if (status) status.textContent = state === "expired" ? "会话已失效" : state === "error" ? "保活请求异常" : countdown.active || session?.verified ? "保活运行中" : "保活未启动";
+  if (status) {
+    status.textContent =
+      state === "expired"
+        ? "会话已失效"
+        : state === "error"
+          ? "心跳异常"
+          : countdown.active || session?.verified
+            ? "心跳运行中"
+            : "心跳未启动";
+  }
   if (!detail) return;
   if (state === "expired") {
-    detail.textContent = "保活检查失败，会话已失效，请重新验证";
+    detail.textContent = "心跳检查失败，会话已失效，请重新注入账号";
   } else if (state === "error") {
-    detail.textContent = `${keepAlive.error || "保活检查请求异常"}，将在下一轮重试`;
+    detail.textContent = `${keepAlive.error || "心跳检查异常"}，将在下一轮重试`;
   } else if (countdown.active) {
-    detail.textContent = `保活独立检查 · 下次检查约 ${Math.ceil(countdown.remaining)} 秒`;
+    detail.textContent = `心跳运行中 · 下次检查约 ${Math.ceil(countdown.remaining)} 秒`;
   } else if (session?.verified) {
-    detail.textContent = "保活独立检查已启动 · 每 30-60 秒一次";
+    detail.textContent = "心跳已挂上账号池，每 20-30 秒一次";
   } else {
-    detail.textContent = "验证后启动保活独立检查";
+    detail.textContent = "在账号池注入后启动心跳";
   }
 }

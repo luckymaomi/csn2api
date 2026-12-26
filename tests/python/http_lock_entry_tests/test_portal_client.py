@@ -220,11 +220,13 @@ class HttpPortalClientTest(unittest.TestCase):
         client = self.make_client()
         calls = []
         client.protocol.perform_state_action = lambda action, rows, reason: calls.append((action, rows, reason)) or "通过成功"
-        client.protocol.query_records = lambda employee_id, status: [{**row, "状态": "已锁"}] if status == "已锁" else []
+        client.protocol.query_records = (
+            lambda employee_id, status, **_kwargs: [{**row, "状态": "已锁"}] if status == "已锁" else []
+        )
         self.assertEqual(client.approve_records([row], "by agent"), "通过成功")
         self.assertEqual(calls[0][0], "approve")
 
-    def test_approve_state_action_posts_repeated_ids_and_query_fields(self):
+    def test_approve_state_action_posts_ids_remark_and_random_only(self):
         session = FakeSession(post_responses=[FakeResponse(json_value={"success": "true", "successMsg": "通过成功"})])
         client = self.make_client(session)
         client.ieb.cookies = {"JSESSIONID": "a", "iebJSid": "b"}
@@ -235,7 +237,38 @@ class HttpPortalClientTest(unittest.TestCase):
         body = kwargs["data"]
         self.assertEqual([value for key, value in body if key == "ids"], ["record-a", "record-b"])
         self.assertIn(("approveRemark", "by agent"), body)
-        self.assertIn(("lockStatus", ""), body)
+        self.assertEqual([key for key, _value in body], ["ids", "ids", "approveRemark", "random"])
+        self.assertNotIn("lockStatus", {key for key, _value in body})
+
+    def test_pending_query_uses_wait_lock_list_page(self):
+        html = """
+        <div class="flexigrid"><div class="hDiv"><table><tr>
+          <th></th><th>序号</th><th>状态</th><th>员工号</th><th>姓名</th>
+          <th>开始日期</th><th>结束日期</th><th>锁班类型</th>
+        </tr></table></div><div class="bDiv"><table><tbody class="list">
+          <tr>
+            <td><input type="checkbox" value="wait-other"></td><td>1</td><td>待审批</td>
+            <td>900002</td><td>别人</td><td>2026-10-01 08:59:00</td>
+            <td>2026-10-01 19:59:00</td><td>GDO</td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" value="wait-target"></td><td>2</td><td>待审批</td>
+            <td>900001</td><td>测试甲</td><td>2026-10-01 08:59:00</td>
+            <td>2026-10-01 19:59:00</td><td>GDO</td>
+          </tr>
+        </tbody></table></div>
+        <div class="footer"><a href="javascript:goPageTwo('x','y','z','1');">最后一页</a></div></div>
+        """
+        session = FakeSession(post_responses=[FakeResponse(html)])
+        client = self.make_client(session)
+        client.ieb.cookies = {"JSESSIONID": "a", "iebJSid": "b"}
+        rows = client.query_records("900001", "待审批")
+        self.assertEqual([row["记录ID"] for row in rows], ["wait-target"])
+        method, url, kwargs = session.calls[0]
+        self.assertEqual(method, "POST")
+        self.assertTrue(url.endswith("/newieb/nonproductionTask/showWaitLockListPage"))
+        self.assertEqual(kwargs["data"]["staffnum"], "")
+        self.assertNotIn("lockStatus", kwargs["data"])
 
 
 if __name__ == "__main__":

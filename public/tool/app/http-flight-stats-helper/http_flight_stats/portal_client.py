@@ -21,7 +21,6 @@ from ieb_protocol.flight_stats_contract import (
 )
 
 from .models import QueryRecord, TableResult
-from .session_keepalive import SessionKeepAlive, random_keepalive_interval
 
 
 PortalError = IebProtocolError
@@ -58,15 +57,9 @@ class PortalClient:
         self,
         session_factory: Callable[[], requests.Session] = requests.Session,
         timeout_seconds: int = 30,
-        keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
     ) -> None:
         self.session_factory = session_factory
         self.timeout_seconds = timeout_seconds
-        self.keepalive = SessionKeepAlive(
-            keepalive_interval_factory,
-            timeout_seconds,
-            "http-flight-stats-cookie-keepalive",
-        )
         self.ieb: IebSession | None = None
         self.protocol: FlightStatsProtocol | None = None
         self.copyable_credentials = ""
@@ -129,7 +122,6 @@ class PortalClient:
         self.protocol = None
 
     def clear_credentials(self) -> None:
-        self.keepalive.stop()
         self.invalidate_credentials()
 
     def close(self) -> None:

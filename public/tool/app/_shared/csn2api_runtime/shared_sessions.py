@@ -13,20 +13,34 @@ from .supervisor import RuntimeSupervisor
 _MISSING = object()
 
 
+def empty_keepalive_status() -> dict[str, object]:
+    """Workbench snapshot when shared keepalive is not attached yet."""
+    return {
+        "state": "stopped",
+        "running": False,
+        "lastCheckedAt": "",
+        "nextIntervalSeconds": 0,
+        "error": "",
+        "lastProbeSummary": "",
+    }
+
+
+def keepalive_status_for(client: object, ready: bool) -> dict[str, object]:
+    """Read shared KeepAliveView status, or empty if not attached."""
+    keepalive = getattr(client, "keepalive", None)
+    if keepalive is None:
+        return empty_keepalive_status()
+    status = getattr(keepalive, "status", None)
+    if callable(status):
+        return status(ready)
+    return empty_keepalive_status()
+
+
 class KeepAliveView:
-    """Exposes central keepalive status without creating a workbench loop."""
+    """只读窗口：工作台看共享心跳状态；不在工作台起探活环。"""
 
     def __init__(self, keepalive: object) -> None:
         self._keepalive = keepalive
-
-    def start(self, *_args: object, **_kwargs: object) -> None:
-        return
-
-    def stop(self) -> None:
-        return
-
-    def record_success(self) -> None:
-        return
 
     def mark_expired(self) -> None:
         mark_expired = getattr(self._keepalive, "mark_expired", None)
@@ -35,7 +49,9 @@ class KeepAliveView:
 
     def status(self, ready: bool) -> dict[str, object]:
         status = getattr(self._keepalive, "status", None)
-        return status(ready) if callable(status) else {"state": "stopped", "running": False}
+        if callable(status):
+            return status(ready)
+        return empty_keepalive_status()
 
 
 @dataclass
@@ -174,8 +190,8 @@ class SharedSessions:
                         self._set_client_value(client, "session", shared_ieb.session)
                 if "cookies" in vars(client):
                     self._set_client_value(client, "cookies", dict(getattr(adapter, "cookies", {})))
-                if "keepalive" in vars(client):
-                    self._set_client_value(client, "keepalive", KeepAliveView(keepalive))
+                # Always attach the read-only window; workbenches no longer own a local loop.
+                self._set_client_value(client, "keepalive", KeepAliveView(keepalive))
                 if "copyable_credentials" in vars(client):
                     self._set_client_value(client, "copyable_credentials", "")
                 if "verified_at" in vars(client):
@@ -275,4 +291,9 @@ class SharedSessions:
         ]
 
 
-__all__ = ["KeepAliveView", "SharedSessions"]
+__all__ = [
+    "KeepAliveView",
+    "SharedSessions",
+    "empty_keepalive_status",
+    "keepalive_status_for",
+]

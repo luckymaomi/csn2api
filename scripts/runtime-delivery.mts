@@ -155,9 +155,8 @@ function staticToolLanding(tool: ToolCatalogItem, hasTemplate: boolean): string 
         </div></section>
         ${templateSection}
         <section class="card"><div class="card-body">
-            <h2 class="h5">独立应用</h2>
-            <p>下载并解压后，安装依赖并运行 <code>python start.py</code>。</p>
-            <a class="btn btn-primary" href="../../../exports/${entry}.zip" download="${entry}.zip">下载独立应用</a>
+            <h2 class="h5">运行方式</h2>
+            <p>请用仓库根目录 <code>python start_all.py</code> 启动全家桶；在首页账号池注入凭据后使用本工作台。不再提供单工具 ZIP。</p>
         </div></section>
     </main>
     <script type="module" src="./app.js"></script>

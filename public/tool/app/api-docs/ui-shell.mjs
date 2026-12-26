@@ -88,7 +88,7 @@ export function renderSessionStatus(elements, status, systemName = "当前系统
         visualState = "error";
     } else if (status?.ready) {
         statusText = "心跳运行中";
-        detailText = `最近心跳 ${checkedTime(keepAlive.lastCheckedAt)} · 每 30-60 秒检查一次`;
+        detailText = `最近心跳 ${checkedTime(keepAlive.lastCheckedAt)}，每 20-30 秒检查一次`;
         visualState = "healthy";
     }
     if (elements.credentialStatus) elements.credentialStatus.dataset.state = visualState;

@@ -314,8 +314,8 @@ class SharedSessionsTests(unittest.TestCase):
         self.assertEqual(result["sessions"]["synthetic"]["ready"], True)
         self.assertIsInstance(client.keepalive, KeepAliveView)
         self.assertEqual(client.keepalive.status(True)["running"], True)
-        client.keepalive.start(lambda: None)
-        second_client.keepalive.start(lambda: None)
+        self.assertFalse(hasattr(client.keepalive, "start"))
+        self.assertFalse(hasattr(second_client.keepalive, "start"))
         self.assertEqual(adapter.keepalive.starts, 1)
         adapter.keepalive.stops = 0
         shared.clear("synthetic", force=True)
@@ -373,61 +373,12 @@ class SharedSessionsTests(unittest.TestCase):
 
 
 class StandaloneArchiveTests(unittest.TestCase):
-    def test_every_discovered_archive_starts_and_stops_through_shared_launcher(self) -> None:
-        manifest = json.loads((ROOT / "dist" / "runtime-tools.json").read_text(encoding="utf-8"))
-        self.assertTrue(manifest["tools"])
-        for item in manifest["tools"]:
-            entry = str(item["entry"])
-            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:
-                archive_path = ROOT / "dist" / "exports" / f"{entry}.zip"
-                with zipfile.ZipFile(archive_path) as archive:
-                    archive.extractall(directory)
-                creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
-                environment = {**os.environ, "PYTHONUNBUFFERED": "1"}
-                process = subprocess.Popen(
-                    [sys.executable, "-X", "utf8", "start.py", "--no-open"],
-                    cwd=directory,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                    encoding="utf-8",
-                    env=environment,
-                    creationflags=creation_flags,
-                )
-                try:
-                    line = process.stdout.readline() if process.stdout is not None else ""
-                    match = re.search(r"http://127\.0\.0\.1:(\d+)/", line)
-                    if match is None:
-                        try:
-                            remainder = process.communicate(timeout=5)[0] or ""
-                        except subprocess.TimeoutExpired:
-                            process.kill()
-                            remainder = process.communicate(timeout=5)[0] or ""
-                        self.fail(
-                            f"{entry} 未输出独立服务地址，退出码 {process.returncode}：\n"
-                            f"{line}{remainder}".rstrip()
-                        )
-                    port = int(match.group(1))
-                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=10) as response:
-                        self.assertEqual(response.status, 200)
-                        self.assertEqual(response.headers.get_content_type(), "text/html")
-                        page = response.read().decode("utf-8")
-                        self.assertIn('id="credentials"', page)
-                        self.assertNotIn("/__runtime__/client.js", page)
-                    if os.name == "nt":
-                        process.send_signal(signal.CTRL_BREAK_EVENT)
-                    else:
-                        process.send_signal(signal.SIGINT)
-                    self.assertEqual(process.wait(timeout=10), 0)
-                    with socket.socket() as probe:
-                        probe.settimeout(1)
-                        self.assertNotEqual(probe.connect_ex(("127.0.0.1", port)), 0)
-                finally:
-                    if process.poll() is None:
-                        process.kill()
-                        process.wait(timeout=5)
-                    if process.stdout is not None:
-                        process.stdout.close()
+    def test_single_tool_zip_exports_are_retired(self) -> None:
+        exports = ROOT / "dist" / "exports"
+        if not exports.is_dir():
+            self.skipTest("dist/exports 不存在（未构建或目录已退役）")
+        zips = sorted(exports.glob("*.zip"))
+        self.assertEqual(zips, [], f"不应再产出单工具 ZIP：{[path.name for path in zips]}")
 
 
 class StartAllProcessTests(unittest.TestCase):
@@ -662,8 +613,8 @@ class LanGatewayTests(unittest.TestCase):
             self.assertTrue(workbench_status["session"]["verified"])
             self.assertEqual(workbench_status["phase"], "credentials_ready")
             self.assertEqual(workbench_status["message"], "登录已验证")
-            detail_client.keepalive.start(lambda: None)
-            stats_client.keepalive.start(lambda: None)
+            self.assertFalse(hasattr(detail_client.keepalive, "start"))
+            self.assertFalse(hasattr(stats_client.keepalive, "start"))
             self.assertEqual(keepalive.starts, 1)
         finally:
             self.gateway.shared_sessions.clear("flight-portal", force=True)

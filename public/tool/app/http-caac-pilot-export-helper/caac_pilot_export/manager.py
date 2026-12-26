@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from csn2api_runtime.batch_reset import apply_batch_reset
+from csn2api_runtime.shared_sessions import keepalive_status_for
 
 from .exporter import BASE_HEADERS, ResultExporter, build_export_row, merge_export_headers
 from .input_data import read_input
@@ -38,7 +39,7 @@ class RunManager:
                 "verifiedAt": "",
                 "cookieCount": 0,
                 "identity": None,
-                "keepAlive": self.client.keepalive.status(False),
+                "keepAlive": keepalive_status_for(self.client, False),
             },
             "checks": {"data": {"checked": False, "ok": False, "validCount": 0, "invalidCount": 0, "errors": []}},
             "progress": {"total": 0, "completed": 0, "success": 0, "failed": 0, "current": ""},
@@ -67,9 +68,6 @@ class RunManager:
             elif event.get("type") == "log":
                 self._log(str(event.get("level", "info")), str(event.get("message", "")))
 
-    def _start_keepalive(self) -> None:
-        self.client.keepalive.record_success()
-        self.client.keepalive.start(self.client.check_session, lambda error: isinstance(error, PortalSessionExpired), self._on_expired)
 
     def _on_expired(self) -> None:
         self.client.invalidate_credentials()
@@ -85,7 +83,7 @@ class RunManager:
             state = copy.deepcopy(self._state)
             session = state.get("session")
             if isinstance(session, dict):
-                session["keepAlive"] = self.client.keepalive.status(bool(session.get("verified")))
+                session["keepAlive"] = keepalive_status_for(self.client, bool(session.get("verified")))
             verified = bool(session and session.get("verified"))
             state.update({
                 "canVerify": not self._running(),
@@ -101,7 +99,6 @@ class RunManager:
             if self._running():
                 raise RuntimeError("任务运行中，不能更换凭据")
             self._state["phase"], self._state["message"] = "verifying_credentials", "正在验证菊芳登录凭据"
-        self.client.keepalive.stop()
         try:
             summary = self.client.load_credentials(text)
         except Exception as error:
@@ -120,7 +117,6 @@ class RunManager:
             self._state["totalFromServer"] = summary.get("total", 0)
             self._state["phase"], self._state["message"] = "credentials_ready", f"凭据有效，接口报告 {summary.get('total', 0)} 名飞行员"
             self._log("success", str(self._state["message"]))
-            self._start_keepalive()
             state = self.snapshot()
             state["credentials"] = self.client.copyable_credentials
             return state

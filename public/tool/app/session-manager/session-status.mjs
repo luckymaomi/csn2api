@@ -1,6 +1,6 @@
 /** 账号池单系统：心跳倒计时、轮换短句、探活摘要。 */
 
-/** @type {WeakMap<HTMLElement, { timer: number, last: string, mode: string, probe: string }>} */
+/** @type {WeakMap<HTMLElement, { timer: number, last: string, mode: string, probe: string, cycleKey: string }>} */
 const stateRotations = new WeakMap();
 
 const IDLE_NUDGES = [
@@ -28,8 +28,8 @@ const READY_NUDGES = [
   "线路通着呀",
 ];
 
+/** 未注入时仍轻量轮换；已注入短句跟着心跳倒计时换拍，不另开定时器。 */
 const IDLE_ROTATE_MS = 3200;
-const READY_ROTATE_MS = 10000;
 
 export function timeLabel(value) {
   if (!value) return "未验证";
@@ -70,7 +70,7 @@ export function sessionPresentation(status) {
     return {
       state: "ready",
       title: "心跳运行中",
-      detail: `最近心跳 ${timeLabel(keepAlive.lastCheckedAt)} · 每 30-60 秒检查一次`,
+      detail: `最近心跳 ${timeLabel(keepAlive.lastCheckedAt)}，每 20-30 秒检查一次`,
     };
   }
   return { state: "idle", title: "等待注入", detail: "注入账号后启动心跳" };
@@ -144,9 +144,9 @@ function probeSummaryOf(status) {
   return String(status?.keepAlive?.lastProbeSummary || "").trim();
 }
 
-/** 就绪行：轮换短句，有探活时用中文逗号接「本次获取到」。 */
+/** 就绪行：轮换短句，有探活时用中文逗号接「本次获取到」（不加间隔点）。 */
 function composeReadyLine(nudge, probeSummary) {
-  const probe = String(probeSummary || "").trim();
+  const probe = String(probeSummary || "").trim().replaceAll("·", " ").replace(/\s+/g, " ").trim();
   if (!probe) return nudge;
   return `${nudge}，本次获取到 ${probe}`;
 }
@@ -172,42 +172,50 @@ function setStateText(stateEl, text, { animate = false } = {}) {
   }, 50);
 }
 
-function ensureStateRotation(panel, stateEl, mode, probeSummary = "") {
+function ensureStateRotation(panel, stateEl, mode, probeSummary = "", cycleKey = "") {
   const current = stateRotations.get(panel);
   const probe = String(probeSummary || "").trim();
+  const cycle = String(cycleKey || "");
+
+  // 已注入：短句只在心跳换拍（倒计时重置）时换；探活摘要可随本拍更新
+  if (mode === "ready") {
+    if (current?.mode === "ready" && current.cycleKey === cycle) {
+      if (current.probe === probe) return;
+      current.probe = probe;
+      setStateText(stateEl, composeReadyLine(current.last, probe));
+      return;
+    }
+    stopStateRotation(panel);
+    const lines = READY_NUDGES;
+    let last = current?.mode === "ready" ? pickLine(lines, current.last) : "心跳运行中";
+    if (!lines.includes(last)) last = pickLine(lines, "");
+    setStateText(stateEl, composeReadyLine(last, probe), { animate: Boolean(current) });
+    stateRotations.set(panel, { timer: 0, last, mode, probe, cycleKey: cycle });
+    return;
+  }
 
   if (current?.mode === mode) {
-    if (current.probe === probe) return;
-    current.probe = probe;
-    const display =
-      mode === "ready" ? composeReadyLine(current.last, probe) : current.last;
-    setStateText(stateEl, display);
     return;
   }
 
   stopStateRotation(panel);
-  const lines = mode === "ready" ? READY_NUDGES : IDLE_NUDGES;
-  const intervalMs = mode === "ready" ? READY_ROTATE_MS : IDLE_ROTATE_MS;
+  const lines = IDLE_NUDGES;
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  let last = mode === "ready" ? "心跳运行中" : pickLine(lines, "");
-  if (!lines.includes(last)) last = pickLine(lines, "");
-  const display = mode === "ready" ? composeReadyLine(last, probe) : last;
-  stateEl.textContent = display;
+  let last = pickLine(lines, "");
+  stateEl.textContent = last;
 
   if (reduceMotion) {
-    stateRotations.set(panel, { timer: 0, last, mode, probe });
+    stateRotations.set(panel, { timer: 0, last, mode, probe: "", cycleKey: "" });
     return;
   }
 
   const timer = window.setInterval(() => {
     last = pickLine(lines, last);
+    setStateText(stateEl, last, { animate: true });
     const live = stateRotations.get(panel);
-    const liveProbe = live?.probe || "";
-    const nextDisplay = mode === "ready" ? composeReadyLine(last, liveProbe) : last;
-    setStateText(stateEl, nextDisplay, { animate: true });
     if (live) live.last = last;
-  }, intervalMs);
-  stateRotations.set(panel, { timer, last, mode, probe });
+  }, IDLE_ROTATE_MS);
+  stateRotations.set(panel, { timer, last, mode, probe: "", cycleKey: "" });
 }
 
 export function renderStatus(panel, timers, status) {
@@ -215,6 +223,12 @@ export function renderStatus(panel, timers, status) {
   const stateEl = panel.querySelector("[data-summary-state]");
   const summaryIdentity = panel.querySelector("[data-summary-identity]");
   const probe = probeSummaryOf(status);
+
+  const pulse = panel.querySelector("[data-keepalive-pulse]");
+  if (pulse instanceof HTMLElement) {
+    // 三点呼吸只在心跳正常时亮；跟五字短句排一起更好看
+    pulse.hidden = presentation.state !== "ready";
+  }
 
   if (presentation.state === "idle") {
     if (stateEl instanceof HTMLElement) {
@@ -224,7 +238,8 @@ export function renderStatus(panel, timers, status) {
   } else if (presentation.state === "ready") {
     if (stateEl instanceof HTMLElement) {
       stateEl.dataset.tone = "ready";
-      ensureStateRotation(panel, stateEl, "ready", probe);
+      const cycleKey = String(status?.keepAlive?.lastCheckedAt || "");
+      ensureStateRotation(panel, stateEl, "ready", probe, cycleKey);
     }
   } else {
     stopStateRotation(panel);

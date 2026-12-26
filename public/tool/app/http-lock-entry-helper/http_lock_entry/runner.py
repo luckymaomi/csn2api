@@ -91,10 +91,11 @@ class BatchRunner:
         self,
         index: int,
         record: dict[str, object],
-        identity_name: str,
+        identity: object,
         rows: list[dict[str, str]],
         reason: str,
     ) -> bool:
+        identity_name = str(getattr(identity, "name", "") or "")
         for row in rows:
             self._persist_and_emit(self._result_row(
                 index,
@@ -107,7 +108,8 @@ class BatchRunner:
         if not self.approve_after_submit:
             return True
         try:
-            message = self.client.approve_records(rows, reason)
+            # 必须先查待审批列表取 checkbox 记录 ID，再通过（与人工勾选一致）
+            message = self.client.approve_submitted_record(record, identity, reason)
         except Exception as error:
             self._persist_and_emit(self._result_row(
                 index,
@@ -149,7 +151,7 @@ class BatchRunner:
         result = self.client.submit(body)
         rows, problem = self.client.attribute_submit_result(result, record, identity)
         if rows:
-            return self._complete_success(index, record, identity.name, rows, reason)
+            return self._complete_success(index, record, identity, rows, reason)
 
         if not result.conflict_rows:
             self._persist_and_emit(self._result_row(

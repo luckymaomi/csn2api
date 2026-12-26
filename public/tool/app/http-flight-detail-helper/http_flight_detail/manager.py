@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from csn2api_runtime.batch_reset import apply_batch_reset
+from csn2api_runtime.shared_sessions import keepalive_status_for
 
 from .exporter import ResultExporter
 from .input_data import read_input
@@ -16,7 +17,6 @@ from .models import Event, InputPayload, MonthOutcome, QueryRecord
 from .portal_client import PortalClient, PortalSessionExpired
 from .runner import BatchRunner
 from .result_store import ResultStore
-from .session_keepalive import random_keepalive_interval
 
 
 class RunManager:
@@ -26,11 +26,10 @@ class RunManager:
         client: PortalClient | object | None = None,
         runner_factory: Callable[..., BatchRunner] = BatchRunner,
         exporter_factory: Callable[..., ResultExporter] = ResultExporter,
-        keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
         checkpoint_interval: int = 20,
     ) -> None:
         self.app_directory = app_directory.resolve()
-        self.client = client or PortalClient(keepalive_interval_factory=keepalive_interval_factory)
+        self.client = client or PortalClient()
         self.runner_factory = runner_factory
         self.exporter_factory = exporter_factory
         self.checkpoint_interval = max(1, int(checkpoint_interval))
@@ -43,14 +42,13 @@ class RunManager:
         self._state = self._initial_state()
 
     def _initial_state(self) -> dict[str, object]:
-        keepalive = getattr(self.client, "keepalive", None)
         return {
             "phase": "waiting_credentials",
             "message": "等待验证登录凭据",
             "queryMode": "按人员和月份严格串行",
             "session": {
                 "verified": False, "verifiedAt": "", "cookieCount": 0, "identity": None,
-                "keepAlive": keepalive.status(False) if keepalive else {},
+                "keepAlive": keepalive_status_for(self.client, False),
             },
             "checks": {"data": {"checked": False, "ok": False, "validCount": 0, "invalidCount": 0, "monthCount": 0, "errors": []}},
             "progress": {"total": 0, "completed": 0, "success": 0, "failed": 0, "current": ""},
@@ -72,9 +70,8 @@ class RunManager:
         with self._lock:
             state = copy.deepcopy(self._state)
             session = state.get("session")
-            keepalive = getattr(self.client, "keepalive", None)
-            if isinstance(session, dict) and keepalive:
-                session["keepAlive"] = keepalive.status(bool(session.get("verified")))
+            if isinstance(session, dict):
+                session["keepAlive"] = keepalive_status_for(self.client, bool(session.get("verified")))
             running = self._is_running()
             verified = bool(state["session"]["verified"])  # type: ignore[index]
             state.update({
@@ -90,22 +87,7 @@ class RunManager:
         with self._lock:
             return self._results.page(kind, offset, limit)
 
-    def _start_keepalive(self) -> None:
-        keepalive = getattr(self.client, "keepalive", None)
-        check = getattr(self.client, "check_session", None)
-        if not keepalive or not callable(check):
-            return
-        keepalive.record_success()
-        keepalive.start(check, lambda error: isinstance(error, PortalSessionExpired), self._handle_keepalive_expired)
 
-    def _handle_keepalive_expired(self) -> None:
-        with self._lock:
-            self._expired_by_keepalive = True
-            self._stop_event.set()
-            self._set_unverified()
-            self._state["phase"] = "session_expired"
-            self._state["message"] = "登录凭据已失效，已停止后续查询"
-            self._append_log("error", str(self._state["message"]))
 
     def verify_credentials(self, credential_text: str) -> dict[str, object]:
         with self._lock:
@@ -131,7 +113,6 @@ class RunManager:
             self._state["phase"] = "credentials_ready"
             self._state["message"] = "登录凭据有效，月度明细接口已就绪"
             self._append_log("success", "凭据验证成功")
-            self._start_keepalive()
             state = self.snapshot()
             credentials = str(getattr(self.client, "copyable_credentials", "") or "")
             if credentials:
@@ -331,7 +312,4 @@ class RunManager:
         thread = self._thread
         if thread and thread.is_alive():
             thread.join(timeout=5)
-        keepalive = getattr(self.client, "keepalive", None)
-        if keepalive:
-            keepalive.stop()
         self.client.close()  # type: ignore[attr-defined]

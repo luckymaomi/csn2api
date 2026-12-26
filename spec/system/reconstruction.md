@@ -14,9 +14,9 @@ python -m pip install -r requirements.txt
 npm.cmd run verify
 ```
 
-Node/Python 版本与 `.github/workflows/deploy-pages.yml` 一致；根目录 requirements 固定本地测试与 HTTP/Excel 依赖。各独立包安装自己的 requirements。构建不能从旧 `dist/` 回填源码；`dist/` 可删除后重新生成。
+Node/Python 版本与 `.github/workflows/deploy-pages.yml` 一致；根目录 requirements 固定本地测试与 HTTP/Excel 依赖。构建不能从旧 `dist/` 回填源码；`dist/` 可删除后重新生成。
 
-`python start_index.py --no-build --no-open` 验证静态站点；`python start_all.py --no-build --no-open` 验证网关及全部子服务；单工具则解压 `dist/exports/<entry>.zip` 后执行包内 `start.py`。验证结束按 Ctrl+C 关闭，确认本轮监听端口释放。静态站点无法代替 Python 执行器执行生产请求。
+`python start_index.py --no-build --no-open` 验证静态站点；`python start_all.py --no-build --no-open` 验证网关、账号池与全部工作台。不再提供／验收单工具 ZIP。验证结束按 Ctrl+C 关闭，确认本轮监听端口释放。静态站点无法代替 Python 执行器执行生产请求。
 
 ## 实现顺序
 
@@ -25,8 +25,8 @@ Node/Python 版本与 `.github/workflows/deploy-pages.yml` 一致；根目录 re
 3. 实现各系统 protocol core，先保护请求字段、重复参数、响应结构与归属，再供 API 和 APP 两个入口复用。接口文档与 core 不能各维护一套命令式请求实现。
 4. 实现 APP 的输入、runner、manager、文件保存与 server。状态响应与页面同源，下载只访问 manager 登记的结果；停止、部分失败和检查点按对应工具规格实现。
 5. 实现 API 参数与动态响应展示、Cookie 生命周期及万能查询。机器接口使用当前 catalog 的操作和默认值，不能另造固定操作清单。
-6. 接入共享主题、保活、工具登记、protocol 分发和网关。独立包必须包含启动器、Python 依赖、模板、全部本地资源和对应 core。
-7. 运行自动合同，再以当次授权 Session 分别验证 APP 与 API 用户入口。生产写操作需要对象、参数和动作的明确授权；自动测试不提供这种授权。
+6. 接入共享主题、账号池心跳、工具登记、protocol 分发和 `start_all` 网关。
+7. 运行自动合同，再以当次授权 Session 通过账号池验证工作台与 API。生产写操作需要对象、参数和动作的明确授权；自动测试不提供这种授权。
 
 ## 最小行为验收
 

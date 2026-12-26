@@ -154,6 +154,9 @@ class SocProtocolClient:
             self.session.cookies.clear()
         except AttributeError:
             pass
+        from .keepalive_probes import reset_probe_memory
+
+        reset_probe_memory()
 
     def close(self) -> None:
         self.clear_credentials()

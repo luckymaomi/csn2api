@@ -45,13 +45,9 @@ describe("tool index data", () => {
     expect(renderer).toContain('aria-disabled="true"');
   });
 
-  it("uses the csn2api repository identity in package and standalone delivery metadata", () => {
+  it("uses the csn2api repository identity in package metadata", () => {
     const packageJson = JSON.parse(fs.readFileSync(resolveFromRoot("package.json"), "utf8"));
-    const exporter = fs.readFileSync(resolveFromRoot("scripts", "tool-exports.mts"), "utf8");
-
     expect(packageJson.name).toBe("csn2api");
-    expect(exporter).toContain('const manifestPath = "csn2api-tool.json"');
-    expect(exporter).toContain('format: "csn2api-standalone-tool"');
   });
 
 });

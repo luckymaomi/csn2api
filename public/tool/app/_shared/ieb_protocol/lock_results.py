@@ -149,11 +149,44 @@ def attribute_rows(
     return matched, ""
 
 
-def query_form(employee_id: str, status: str, page: int, random_value: str) -> dict[str, str]:
+def query_form(
+    employee_id: str,
+    status: str,
+    page: int,
+    random_value: str,
+    *,
+    start_dt: str = "",
+    end_dt: str = "",
+) -> dict[str, str]:
     return {
         "staffnum": employee_id, "base": "", "primBase": "", "fleetCd": "", "lockType": "",
-        "lockStatus": STATUS_CODES.get(status, status), "startDt": "", "endDt": "", "orderByType": "0",
+        "lockStatus": STATUS_CODES.get(status, status),
+        "startDt": start_dt,
+        "endDt": end_dt,
+        "orderByType": "0",
         "entryStaffnum": "", "page": str(page), "random": random_value,
+    }
+
+
+def portal_date_only(value: object) -> str:
+    match = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(?:\s+\d{2}:\d{2}(?::\d{2})?)?", normalize_text(value))
+    return match.group(1) if match else ""
+
+
+def wait_query_form(page: int, random_value: str) -> dict[str, str]:
+    """待审批通过页表单：与浏览器一致，不带 lockStatus；staffnum 留空后在本地按员工过滤。"""
+    return {
+        "staffnum": "",
+        "lockType": "",
+        "base": "",
+        "primBase": "",
+        "fleetCd": "",
+        "startDt": "",
+        "endDt": "",
+        "orderByType": "0",
+        "entryStaffnum": "",
+        "page": str(page),
+        "random": random_value,
     }
 
 

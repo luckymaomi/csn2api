@@ -8,9 +8,8 @@ csn2api 将已确认的生产系统 HTTP 能力封装为独立 APP、API 文档�
 
 | 形态 | 入口 | 页面及后端 |
 | --- | --- | --- |
-| 静态站点 | 构建后的首页，或 `start_index.py` | 工具介绍、ZIP 下载、API 静态目录、开发文档下载；静态托管本身不执行生产请求 |
-| 独立 APP | 解压单工具 ZIP，安装依赖并执行 `start.py` | 自带页面、库、Python 业务包、共享运行时和对应 protocol core，监听 loopback |
-| 局域网工作站 | 根目录 `start_all.py` | 单一网关代理各独立子服务；各 APP 与 API 调试器仍有独立会话和状态 |
+| 静态站点 | 构建后的首页，或 `start_index.py` | 工具介绍、API 静态目录、开发文档下载；静态托管本身不执行生产请求 |
+| 局域网工作站（唯一推荐） | 根目录 `start_all.py` | 单一网关代理各工作台与 API；首页账号池统一注入凭据，共享一条心跳 |
 
 当前工具从 `src/tool/tools-data.ts` 发现；API 从 `public/tool/app/api-docs/catalog/index.json` 发现。`scripts/protocol-cores.json` 声明系统、core、模块及分发目标，构建与合同测试消费同一声明。项目运行不依赖 watchdog 或其他本地仓库。
 
@@ -27,7 +26,7 @@ csn2api 将已确认的生产系统 HTTP 能力封装为独立 APP、API 文档�
 | 机器接口 | `public/tool/app/api-docs/universal_query/` | 从同一 catalog/executor 投影操作和安全结构化输出 |
 | 运行时 | `public/tool/app/_shared/csn2api_runtime/` | 服务发现、loopback 启动、网关转发、使用提示与关闭变化 |
 | 主题及保活展示 | `public/theme.*`、`public/tool/app/_shared/session_keepalive.mjs` | 共享展示变化；保活请求及失效判断仍由各系统维护 |
-| 分发与文档生成 | `scripts/build.mts`、`runtime-delivery.mts`、`protocol-cores.mts`、`tool-exports.mts`、`documentation-export.mts` | 构建依赖闭包、单工具包、统一运行清单和合并文档变化 |
+| 分发与文档生成 | `scripts/build.mts`、`runtime-delivery.mts`、`protocol-cores.mts`、`documentation-export.mts` | 构建依赖闭包、统一运行清单和合并文档变化；不再产出单工具 ZIP |
 
 ## 两条业务数据流
 
@@ -35,7 +34,7 @@ APP：凭据文本 → 本 APP 验证并建立 Session → 当前输入与动态
 
 API：当前 catalog → 页面生成导航和参数 → API 本地 executor → 系统 adapter → 相同 protocol core → 摘要、动态表格及调试正文。万能查询复用同一 executor，只对外投影安全的摘要和表格，不输出 Cookie、原始正文或调试 headers。本地组合工作流显式标记，不能当作生产原生端点。
 
-同一系统的 core 会在构建时封装进各独立交付目录。共享源码不意味着共享运行实例：每个 APP 与 API 调试器分别验证、持有和清除自己的 Cookie、Session 和保活；一个 APP 不需要另一个 APP 正在运行。
+`start_all` 下，同一系统的 Cookie／Session／心跳由账号池（api-docs 适配器）统一持有；各工作台通过共享挂载只读使用，不再各自起保活环。
 
 ## 状态、失败与结果
 

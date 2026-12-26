@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from "node:fs";
-import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { tools } from "../../src/tool/tools-data";
 import { resolveFromDist, resolveFromRoot } from "../helpers/paths";
@@ -58,7 +57,7 @@ describe("protocol core delivery contract", () => {
     }
   });
 
-  it("vendors every declared core into each built standalone target and ZIP", async () => {
+  it("vendors every declared core into each built workbench target", () => {
     const declaredApps = definitions
       .flatMap((item) => item.targets)
       .filter((target) => target !== "api-docs")
@@ -74,11 +73,6 @@ describe("protocol core delivery contract", () => {
         expect(existsSync(resolveFromDist(
           "tool", "app", target, item.protocol, "__init__.py"
         ))).toBe(true);
-        if (target === "api-docs") continue;
-        const zip = await JSZip.loadAsync(readFileSync(resolveFromDist(
-          "exports", `${target}.zip`
-        )));
-        expect(zip.file(`${item.protocol}/__init__.py`)).not.toBeNull();
       }
     }
   });

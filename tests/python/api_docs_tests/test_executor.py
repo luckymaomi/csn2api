@@ -525,9 +525,9 @@ class ExecutorTests(unittest.TestCase):
         self.assertTrue(result["keepAlive"]["running"])
         request_event.clear()
         self.assertTrue(request_event.wait(timeout=2.5))
-        self.assertEqual(session.requests[2]["method"], "GET")
-        self.assertIn("showFlytimeManyQuery", str(session.requests[2]["url"]))
-        self.assertIsNone(session.requests[2]["data"])
+        self.assertGreaterEqual(len(session.requests), 3)
+        # 探活从注册表随机抽只读请求，路径不钉死某一种
+        self.assertIn("/newieb/", str(session.requests[2]["url"]))
 
     def test_soc_session_reports_server_rendered_name_without_inventing_staff_number(self) -> None:
         executor, session = self.create_executor([
@@ -702,7 +702,7 @@ class ExecutorTests(unittest.TestCase):
 
     def test_keepalive_interval_stays_within_requested_range(self) -> None:
         values = [random_keepalive_interval() for _ in range(200)]
-        self.assertTrue(all(30 <= value <= 60 for value in values))
+        self.assertTrue(all(20 <= value <= 30 for value in values))
 
 
 if __name__ == "__main__":

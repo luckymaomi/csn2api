@@ -18,7 +18,6 @@ from caac_protocol import (
 )
 
 from .models import PilotRecord, PilotOutcome
-from .session_keepalive import SessionKeepAlive, random_keepalive_interval
 
 
 PortalError = CaacProtocolError
@@ -32,14 +31,12 @@ class PortalClient:
         session: requests.Session | None = None,
         base_url: str = BASE_URL,
         timeout: int = 30,
-        keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
     ) -> None:
         self.protocol = CaacProtocolClient(session, base_url, timeout)
         self.session = self.protocol.session
         self.base_url = self.protocol.base_url
         self.timeout = timeout
         self.request_lock = self.protocol.request_lock
-        self.keepalive = SessionKeepAlive(keepalive_interval_factory, timeout, "caac-pilot-cookie-keepalive")
         self.copyable_credentials = ""
         self.verified_at = ""
 
@@ -122,7 +119,6 @@ class PortalClient:
         self.verified_at = ""
 
     def close(self) -> None:
-        self.keepalive.stop()
         self.protocol.close()
 
 

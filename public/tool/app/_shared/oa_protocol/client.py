@@ -239,6 +239,9 @@ class OaProtocolClient:
             self.identity = None
             self.waiting_template = None
             self._scan_page_size = None
+        from .keepalive_probes import reset_probe_memory
+
+        reset_probe_memory()
 
     def close(self) -> None:
         self.clear_credentials()

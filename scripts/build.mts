@@ -13,7 +13,7 @@ import {
   readToolCatalog,
   type ToolCatalogItem
 } from "./runtime-delivery.mjs";
-import { buildToolExports, isRuntimeGeneratedPath, type ToolExportDefinition } from "./tool-exports.mjs";
+import { isRuntimeGeneratedPath } from "./tool-exports.mjs";
 import { buildDocumentation, DOCUMENTATION_FILENAME } from "./documentation-export.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -211,34 +211,6 @@ async function buildStandaloneApplicationBundles(toolCatalog: ToolCatalogItem[])
   return standaloneRoot;
 }
 
-async function generateStandaloneToolExports(
-  standaloneRoot: string,
-  toolCatalog: ToolCatalogItem[]
-): Promise<number> {
-  const definitions: ToolExportDefinition[] = toolCatalog.map((tool) => {
-    const toolWorkerBundles = workerEntries
-      .filter((entry) => toolEntryFromOutput(entry.output) === tool.entry)
-      .map((entry) => ({
-        source: path.join(standaloneRoot, tool.entry, `${path.basename(entry.output)}.js`),
-        target: `${path.basename(entry.output)}.js`
-      }));
-    const definition: ToolExportDefinition = {
-      entry: tool.entry,
-      name: tool.name,
-      pageDirectory: path.join(distRoot, "tool/app", tool.entry),
-      applicationBundle: path.join(standaloneRoot, tool.entry, "app.js"),
-      ...(toolWorkerBundles.length ? { workerBundles: toolWorkerBundles } : {})
-    };
-    return definition;
-  });
-  const results = await buildToolExports({
-    distRoot,
-    exportRoot: path.join(distRoot, "exports"),
-    tools: definitions
-  });
-  return results.length;
-}
-
 function toolEntryFromPage(page: string): string {
   const match = page.replace(/\\/g, "/").match(/^tool\/app\/([^/]+)\//);
   return match?.[1] || "";
@@ -273,17 +245,17 @@ async function main() {
   });
   await buildPageEntries();
   const standaloneRoot = await buildStandaloneApplicationBundles(toolCatalog);
-  let exportCount = 0;
   try {
     await generateRuntimeDelivery({ staticRoot, distRoot, tools: toolCatalog, standaloneRoot, toolSystems });
-    exportCount = await generateStandaloneToolExports(standaloneRoot, toolCatalog);
+    // Single-tool ZIP exports retired: start_all + account pool is the only supported runtime.
+    await fs.rm(path.join(distRoot, "exports"), { recursive: true, force: true });
   } finally {
     await fs.rm(standaloneRoot, { recursive: true, force: true });
   }
   await generateVersionFile();
 
   const outputLabel = distRoot === path.join(projectRoot, "dist") ? "dist/" : "an isolated output directory";
-  process.stdout.write(`Built ${pageEntries.length} page entries, ${workerEntries.length} worker, ${assetFiles.length} source assets, ${exportCount} standalone exports and ${documentation.files.length} documentation sources into ${outputLabel}\n`);
+  process.stdout.write(`Built ${pageEntries.length} page entries, ${workerEntries.length} worker, ${assetFiles.length} source assets and ${documentation.files.length} documentation sources into ${outputLabel}\n`);
 }
 
 main().catch((error) => {

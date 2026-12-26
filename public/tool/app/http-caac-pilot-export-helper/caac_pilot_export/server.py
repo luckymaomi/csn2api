@@ -109,7 +109,7 @@ def create_server(app_directory: Path, port: int = 0, manager: RunManager | None
                 "/index.html": web_root / "index.html",
                 "/app.mjs": web_root / "app.mjs",
                 "/results_table.mjs": web_root / "results_table.mjs",
-                "/session_keepalive.mjs": web_root / "session_keepalive.mjs",
+                "/session_keepalive.mjs": (web_root.parent.parent / "_shared" / "session_keepalive.mjs"),
                 "/styles.css": web_root / "styles.css",
                 "/theme.js": workbench_asset("theme.js", "theme.js"),
                 "/theme.css": workbench_asset("theme.css", "theme.css"),

@@ -13,7 +13,9 @@ describe("SOC positioning delivery", () => {
     const tool = loadToolsData()?.find((item) => item.entry === "http-soc-positioning-helper");
     expect(tool).toBeTruthy();
     expect(landing).toContain(tool!.name);
-    expect(landing).toContain('download="http-soc-positioning-helper.zip"');
+    expect(landing).toContain("start_all.py");
+    expect(landing).not.toContain("下载独立应用");
+    expect(landing).not.toContain("http-soc-positioning-helper.zip");
     expect(page).not.toContain("下载录入模板");
     expect(page).toContain("数据检查");
     expect(page).toContain("开始录入");

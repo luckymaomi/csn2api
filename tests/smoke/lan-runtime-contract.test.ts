@@ -35,7 +35,10 @@ describe("LAN runtime delivery contract", () => {
 
     expect(fs.existsSync(path.join(sourceDirectory, "shell.ts"))).toBe(false);
     expect(fs.existsSync(sourceLanding)).toBe(false);
-    expect(fs.readFileSync(builtLanding, "utf8")).toContain(`download="${tool.entry}.zip"`);
+    const landing = fs.readFileSync(builtLanding, "utf8");
+    expect(landing).toContain("start_all.py");
+    expect(landing).not.toContain(`download="${tool.entry}.zip"`);
+    expect(landing).not.toContain("下载独立应用");
   });
 
   it("uses relative API URLs so every runtime can be mounted below a prefix", () => {

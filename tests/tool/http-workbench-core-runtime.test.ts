@@ -51,8 +51,8 @@ describe("HTTP workbench core runtime", () => {
       .map((name) => readFileSync(`${root}/web/${name}`, "utf8"))
       .join("\n");
     const styles = readFileSync(`${root}/web/styles.css`, "utf8");
-    const keepAlive = readFileSync(`${root}/web/session_keepalive.mjs`, "utf8");
     const server = readFileSync(findServer(root), "utf8");
+    expect(existsSync(`${root}/web/session_keepalive.mjs`)).toBe(false);
 
     expect(html).toContain('<script src="./theme.js"></script>');
     expect(html).toContain('<link rel="stylesheet" href="./libs/bootstrap.min.css">');
@@ -72,7 +72,9 @@ describe("HTTP workbench core runtime", () => {
     expect(script).not.toContain("localStorage");
     expect(script).not.toContain("sessionStorage");
     expect(server).toContain('"/session_keepalive.mjs"');
-    expect(keepAlive).toBe(readFileSync(standardKeepAlivePath, "utf8"));
+    expect(server).toContain("_shared");
+    expect(server).toContain("session_keepalive.mjs");
+    expect(existsSync(standardKeepAlivePath)).toBe(true);
 
     expect(html).toContain("data-keepalive-widget");
     for (const id of ["keepAliveRing", "keepAliveCountdown", "keepAliveStatus", "keepAliveDetail"]) {

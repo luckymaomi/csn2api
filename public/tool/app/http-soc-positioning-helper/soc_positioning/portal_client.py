@@ -21,9 +21,6 @@ from soc_protocol import (
     parse_current_identity,
 )
 
-from .session_keepalive import SessionKeepAlive, random_keepalive_interval
-
-
 PortalError = SocProtocolError
 PortalSessionExpired = SocSessionExpired
 
@@ -35,14 +32,8 @@ class SocPortalClient:
         self,
         timeout: int = 30,
         session: requests.Session | None = None,
-        keepalive_interval_factory: Callable[[], int] = random_keepalive_interval,
     ) -> None:
         self.protocol = SocProtocolClient(session=session, timeout_seconds=timeout)
-        self.keepalive = SessionKeepAlive(
-            keepalive_interval_factory,
-            timeout,
-            "http-soc-positioning-cookie-keepalive",
-        )
         self.copyable_credentials = ""
         self.verified_at = ""
 
@@ -74,11 +65,9 @@ class SocPortalClient:
         self.protocol.clear_credentials()
 
     def clear_credentials(self) -> None:
-        self.keepalive.stop()
         self.invalidate_credentials()
 
     def close(self) -> None:
-        self.keepalive.stop()
         self.protocol.close()
 
     def suggest(self, pinyin: str) -> list[str]:
