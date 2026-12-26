@@ -742,3 +742,29 @@ body.is-gated {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* start_index 静态预览：工具卡／ZIP 下载灰，点按提示「仅供展示」 */
+body.is-display-only .tool-card.is-enabled .tool-card-surface {
+    box-shadow: var(--hard-shadow-small);
+    cursor: not-allowed;
+    filter: grayscale(0.35);
+    opacity: 0.78;
+}
+
+body.is-display-only .tool-card.is-enabled .tool-card-surface:hover,
+body.is-display-only .tool-card.is-enabled .tool-card-surface:active {
+    background: color-mix(in srgb, var(--card-accent) 9%, var(--soft-surface));
+    box-shadow: var(--hard-shadow-small);
+    transform: none;
+}
+
+body.is-display-only .tool-card-download {
+    color: color-mix(in srgb, var(--soft-quiet) 80%, var(--soft-surface-muted));
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+body.is-display-only .tool-card-download:hover {
+    color: color-mix(in srgb, var(--soft-quiet) 80%, var(--soft-surface-muted));
+    transform: none;
+}

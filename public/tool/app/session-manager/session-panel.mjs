@@ -1,6 +1,11 @@
 /** Mount account-pool UI into the homepage session rail. */
 
 import {
+  isDisplayOnly,
+  loadDisplaySystems,
+  showDisplayOnlyNotice,
+} from "./display-only.mjs";
+import {
   clearSystemSession,
   fetchCredentialBundle,
   fetchSessionSnapshot,
@@ -22,8 +27,13 @@ export async function mountSessionPanel(root) {
     throw new Error("会话面板缺少列表容器");
   }
 
+  const displayOnly = isDisplayOnly();
   const template = await getSystemSectionTemplate();
   root.dataset.mode = "rail";
+  if (displayOnly) {
+    root.dataset.displayOnly = "true";
+    document.body.classList.add("is-display-only");
+  }
 
   const states = new Map();
   const timers = new Map();
@@ -63,6 +73,16 @@ export async function mountSessionPanel(root) {
     }, 1800);
   }
 
+  function markDisplayControls(scope) {
+    if (!displayOnly) return;
+    for (const control of scope.querySelectorAll("button, textarea, input[type='file']")) {
+      control.setAttribute("aria-disabled", "true");
+      if (control instanceof HTMLTextAreaElement) {
+        control.readOnly = true;
+      }
+    }
+  }
+
   function renderSystem(system, status) {
     const fragment = template.content.cloneNode(true);
     const panel = fragment.querySelector(".system-section");
@@ -91,12 +111,17 @@ export async function mountSessionPanel(root) {
 
     list.append(fragment);
     states.set(systemId, status || { ready: false });
-    renderStatus(panel, timers, states.get(systemId));
+    const mounted = list.querySelector(`.system-section[data-system-id="${CSS.escape(systemId)}"]`);
+    if (mounted instanceof HTMLElement) {
+      markDisplayControls(mounted);
+      renderStatus(mounted, timers, states.get(systemId));
+    }
   }
 
   function renderAll(systems, sessions) {
     list.replaceChildren();
     for (const system of systems) renderSystem(system, sessions?.[system.id]);
+    markDisplayControls(root);
   }
 
   function refreshStatus() {
@@ -105,6 +130,7 @@ export async function mountSessionPanel(root) {
       const systemId = panel.dataset.systemId;
       const status = states.get(systemId);
       renderStatus(panel, timers, status);
+      if (displayOnly) continue;
       const countdown = countdownFor(timers, systemId, status);
       if (countdown && countdown.remaining > 0.5) {
         expiryArmed.set(systemId, true);
@@ -117,7 +143,7 @@ export async function mountSessionPanel(root) {
   }
 
   async function syncAfterExpiry() {
-    if (expirySyncQueued) return;
+    if (displayOnly || expirySyncQueued) return;
     expirySyncQueued = true;
     try {
       await loadStatuses();
@@ -131,6 +157,11 @@ export async function mountSessionPanel(root) {
   }
 
   async function loadStatuses() {
+    if (displayOnly) {
+      const systems = await loadDisplaySystems();
+      renderAll(systems, {});
+      return;
+    }
     const payload = await fetchSessionSnapshot();
     if (!list.childElementCount) renderAll(payload.systems || [], payload.sessions || {});
     else {
@@ -142,6 +173,10 @@ export async function mountSessionPanel(root) {
   }
 
   async function verify(panel) {
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      return;
+    }
     const input = panel.querySelector("[data-credentials]");
     const credentials = input.value.trim();
     if (!credentials) {
@@ -167,6 +202,10 @@ export async function mountSessionPanel(root) {
   }
 
   async function clearSession(panel) {
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      return;
+    }
     try {
       const systemId = panel.dataset.systemId;
       const result = await clearSystemSession(systemId);
@@ -181,6 +220,10 @@ export async function mountSessionPanel(root) {
   }
 
   async function copyCredential(panel) {
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      return;
+    }
     try {
       const bundle = await fetchCredentialBundle();
       const credential = bundle.systems.find((item) => item.systemId === panel.dataset.systemId)?.credentials;
@@ -193,6 +236,10 @@ export async function mountSessionPanel(root) {
   }
 
   async function importBundle(file) {
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      return;
+    }
     try {
       const result = await importCredentialBundle(JSON.parse(await file.text()));
       for (const [systemId, status] of Object.entries(result.sessions || {})) states.set(systemId, status);
@@ -214,6 +261,10 @@ export async function mountSessionPanel(root) {
   }
 
   async function exportBundle() {
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      return;
+    }
     try {
       const bundle = await fetchCredentialBundle();
       const file = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
@@ -232,6 +283,11 @@ export async function mountSessionPanel(root) {
   list.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-action]");
     if (!button) return;
+    event.preventDefault();
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      return;
+    }
     const panel = button.closest(".system-section");
     if (button.dataset.action === "verify") await verify(panel);
     else if (button.dataset.action === "clear") await clearSession(panel);
@@ -246,11 +302,23 @@ export async function mountSessionPanel(root) {
     }
   });
 
-  importButton?.addEventListener("click", () => fileInput?.click());
+  importButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      return;
+    }
+    fileInput?.click();
+  });
   exportButton?.addEventListener("click", () => {
     void exportBundle();
   });
   fileInput?.addEventListener("change", () => {
+    if (displayOnly) {
+      showDisplayOnlyNotice();
+      if (fileInput) fileInput.value = "";
+      return;
+    }
     if (fileInput.files?.[0]) void importBundle(fileInput.files[0]);
   });
 

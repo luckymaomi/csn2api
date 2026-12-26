@@ -1,10 +1,7 @@
 /** Runtime session HTTP helpers. */
 
 function runtimeMissingMessage(status) {
-  return (
-    `账号池接口不可用（HTTP ${status}）。` +
-    "当前多半是 start_index.py 静态站；请关掉它，改用：python start_all.py"
-  );
+  return `账号池接口不可用（HTTP ${status}）`;
 }
 
 export async function requestJson(path, options = {}) {

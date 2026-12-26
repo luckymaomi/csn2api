@@ -124,6 +124,30 @@ a:focus-visible {
 
 .session-button:disabled { cursor: not-allowed; opacity: .55; }
 
+/* start_index 静态预览：账号池控件全灰，点击由脚本提示「仅供展示」 */
+body.is-display-only .session-panel .session-button,
+.session-panel[data-display-only="true"] .session-button {
+    border-color: color-mix(in srgb, var(--watchdog-border) 70%, var(--watchdog-surface-muted));
+    background: var(--watchdog-surface-muted);
+    color: color-mix(in srgb, var(--watchdog-text) 45%, var(--watchdog-surface-muted));
+    cursor: not-allowed;
+    opacity: 0.72;
+    box-shadow: none;
+}
+
+body.is-display-only .session-panel .session-button:hover,
+.session-panel[data-display-only="true"] .session-button:hover {
+    background: var(--watchdog-surface-muted);
+}
+
+body.is-display-only .session-panel textarea,
+.session-panel[data-display-only="true"] textarea {
+    background: var(--watchdog-surface-muted);
+    color: color-mix(in srgb, var(--watchdog-text) 55%, var(--watchdog-surface-muted));
+    cursor: not-allowed;
+    opacity: 0.85;
+}
+
 .session-toast {
     position: fixed;
     top: 108px;
