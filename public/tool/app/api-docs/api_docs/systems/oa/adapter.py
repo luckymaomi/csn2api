@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from typing import Callable
 
 import requests
@@ -18,6 +19,10 @@ from ..session_keepalive import SessionKeepAlive
 from .workflows import execute_count, execute_read
 
 
+def random_oa_keepalive_interval() -> int:
+    return random.randint(6, 30)
+
+
 class OaAdapter:
     """OA 会话入口；分页与已阅生产调用由共享 core 执行。"""
 
@@ -26,7 +31,7 @@ class OaAdapter:
         catalog: ApiCatalog,
         session_factory: Callable[[], requests.Session] = requests.Session,
         timeout_seconds: float | tuple[float, float] | None = None,
-        keepalive_interval_factory: Callable[[], int] = lambda: 45,
+        keepalive_interval_factory: Callable[[], int] = random_oa_keepalive_interval,
     ) -> None:
         self.catalog = catalog
         self.session_factory = session_factory

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 import time
 from typing import Callable
 
@@ -27,6 +28,10 @@ from ..session_keepalive import SessionKeepAlive
 from .presentation import present_flights, present_json, present_submit, present_suggestions
 
 
+def random_soc_keepalive_interval() -> int:
+    return random.randint(6, 30)
+
+
 class SocAdapter:
     """SOC API 文档入口；生产请求由共享 core 执行。"""
 
@@ -35,7 +40,7 @@ class SocAdapter:
         catalog: ApiCatalog,
         session_factory: Callable[[], requests.Session] = requests.Session,
         timeout_seconds: int = 30,
-        keepalive_interval_factory: Callable[[], int] = lambda: 45,
+        keepalive_interval_factory: Callable[[], int] = random_soc_keepalive_interval,
     ) -> None:
         self.catalog = catalog
         self.session_factory = session_factory

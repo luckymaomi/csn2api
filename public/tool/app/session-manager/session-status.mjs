@@ -70,7 +70,7 @@ export function sessionPresentation(status) {
     return {
       state: "ready",
       title: "心跳运行中",
-      detail: `最近心跳 ${timeLabel(keepAlive.lastCheckedAt)}，每 20-30 秒检查一次`,
+      detail: `最近心跳 ${timeLabel(keepAlive.lastCheckedAt)}，每 6-30 秒检查一次`,
     };
   }
   return { state: "idle", title: "等待注入", detail: "注入账号后启动心跳" };

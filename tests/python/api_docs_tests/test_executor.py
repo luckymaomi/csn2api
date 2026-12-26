@@ -702,7 +702,7 @@ class ExecutorTests(unittest.TestCase):
 
     def test_keepalive_interval_stays_within_requested_range(self) -> None:
         values = [random_keepalive_interval() for _ in range(200)]
-        self.assertTrue(all(20 <= value <= 30 for value in values))
+        self.assertTrue(all(6 <= value <= 30 for value in values))
 
 
 if __name__ == "__main__":
