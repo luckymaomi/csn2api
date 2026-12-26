@@ -84,16 +84,12 @@ def create_gateway_server(
                     return
                 if entry != "api-docs" and backend_path.startswith("/api/") and self.command == "POST":
                     target = supervisor.targets[entry]
-                    if backend_path not in {"/api/stop", "/api/reset"}:
-                        blocked = shared_sessions.require_work_ready(target.system_id)
-                        if blocked:
-                            status = (
-                                HTTPStatus.UNAUTHORIZED
-                                if blocked == "请先验证登录"
-                                else HTTPStatus.CONFLICT
-                            )
-                            self._json({"error": blocked}, status)
-                            return
+                    if (
+                        backend_path not in {"/api/stop", "/api/reset"}
+                        and shared_sessions.session_status(target.system_id).get("ready") is not True
+                    ):
+                        self._json({"error": "请先验证登录"}, HTTPStatus.UNAUTHORIZED)
+                        return
                 self._proxy(entry, backend_path, parsed.query, body)
                 return
             if self.command != "GET":
@@ -208,7 +204,7 @@ def create_gateway_server(
                 self._bytes(RUNTIME_CSS.encode("utf-8"), "text/css; charset=utf-8")
                 return
             if path == "/__runtime__/sessions" and self.command == "GET":
-                self._json(shared_sessions.snapshot())
+                self._json({"systems": shared_sessions.systems(), "sessions": shared_sessions.statuses()})
                 return
             if path == "/__runtime__/credentials" and self.command in {"GET", "POST"}:
                 body = None
@@ -218,14 +214,10 @@ def create_gateway_server(
                 status, result = shared_sessions.request(self.command, body)
                 self._json(result, HTTPStatus(status))
                 return
-            if path.startswith("/__runtime__/pools/"):
-                self._pool_route(path)
-                return
             if path.startswith("/__runtime__/sessions/") and self.command == "DELETE":
                 system_id = unquote(path.removeprefix("/__runtime__/sessions/"))
                 try:
-                    result = shared_sessions.clear(system_id)
-                    self._json({"sessions": result.get("sessions", {}), "pools": result.get("pools", {})})
+                    self._json({"sessions": shared_sessions.clear(system_id).get("sessions", {})})
                 except RuntimeError as error:
                     self._json({"error": str(error)}, HTTPStatus.CONFLICT)
                 except Exception as error:
@@ -255,50 +247,6 @@ def create_gateway_server(
                 self._json({"ok": True, **self._runtime_status()})
                 return
             self._json({"error": "接口不存在"}, HTTPStatus.NOT_FOUND)
-
-        def _pool_route(self, path: str) -> None:
-            remainder = path.removeprefix("/__runtime__/pools/")
-            system_id, separator, action_path = remainder.partition("/")
-            system_id = unquote(system_id)
-            if not system_id or not separator:
-                self._json({"error": "账号池路径无效"}, HTTPStatus.BAD_REQUEST)
-                return
-            try:
-                if action_path == "activate" and self.command == "POST":
-                    payload = self._read_json_object()
-                    slot_id = str(payload.get("slotId", "") or "")
-                    if not slot_id:
-                        raise ValueError("缺少 slotId")
-                    self._json(shared_sessions.activate_slot(system_id, slot_id))
-                    return
-                if action_path == "lock" and self.command == "POST":
-                    payload = self._read_json_object()
-                    locked = payload.get("locked")
-                    if not isinstance(locked, bool):
-                        raise ValueError("locked 必须是布尔值")
-                    self._json(shared_sessions.set_locked(system_id, locked))
-                    return
-                if action_path.startswith("slots/") and self.command == "DELETE":
-                    slot_id = unquote(action_path.removeprefix("slots/"))
-                    if not slot_id:
-                        raise ValueError("缺少 slotId")
-                    self._json(shared_sessions.remove_slot(system_id, slot_id))
-                    return
-            except RuntimeError as error:
-                self._json({"error": str(error)}, HTTPStatus.CONFLICT)
-                return
-            except Exception as error:
-                self._json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
-                return
-            self._json({"error": "接口不存在"}, HTTPStatus.NOT_FOUND)
-
-        def _read_json_object(self) -> dict[str, object]:
-            content_length = int(self.headers.get("Content-Length", "0") or 0)
-            raw = self.rfile.read(content_length) if content_length else b"{}"
-            payload = json.loads(raw.decode("utf-8"))
-            if not isinstance(payload, dict):
-                raise ValueError("请求体必须是 JSON 对象")
-            return payload
 
         def _runtime_status(self) -> dict[str, object]:
             value = lease.snapshot()

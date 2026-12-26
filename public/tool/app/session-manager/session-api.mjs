@@ -64,26 +64,3 @@ export async function importCredentialBundle(bundle) {
     body: JSON.stringify(bundle),
   });
 }
-
-export async function activatePoolSlot(systemId, slotId) {
-  return requestJson(`/__runtime__/pools/${encodeURIComponent(systemId)}/activate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ slotId }),
-  });
-}
-
-export async function setPoolLocked(systemId, locked) {
-  return requestJson(`/__runtime__/pools/${encodeURIComponent(systemId)}/lock`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ locked: Boolean(locked) }),
-  });
-}
-
-export async function removePoolSlot(systemId, slotId) {
-  return requestJson(
-    `/__runtime__/pools/${encodeURIComponent(systemId)}/slots/${encodeURIComponent(slotId)}`,
-    { method: "DELETE" },
-  );
-}
