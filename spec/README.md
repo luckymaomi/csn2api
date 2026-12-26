@@ -21,6 +21,8 @@
 | 飞行门户训练安排查询 | [规格](dev/http-training-arrangement-helper/spec.md) | [手册](user/http-training-arrangement-helper/manual.md) |
 | OA已阅助手 | [规格](dev/http-oa-read-helper/spec.md) | [手册](user/http-oa-read-helper/manual.md) |
 | 菊芳飞行员信息导出 | [规格](dev/http-caac-pilot-export-helper/spec.md) | [手册](user/http-caac-pilot-export-helper/manual.md) |
+| 菊芳熟练检查 | [规格](dev/http-caac-pc-check-helper/spec.md) | [手册](user/http-caac-pc-check-helper/manual.md) |
+| 菊芳机长年度 | [规格](dev/http-caac-line-check-helper/spec.md) | [手册](user/http-caac-line-check-helper/manual.md) |
 | SOC随机置位批量助手 | [规格](dev/http-soc-positioning-helper/spec.md) | [手册](user/http-soc-positioning-helper/manual.md) |
 
 ## API 与公共能力

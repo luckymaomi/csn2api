@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>菊芳机长年度</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./libs/bootstrap.min.css">
+  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="workspace-shell">
+    <header class="workspace-header">
+      <div>
+        <h1>菊芳机长年度</h1>
+        <p id="statusMessage">等待验证登录凭据</p>
+      </div>
+      <div class="header-actions">
+        <span id="statusBadge" class="status-badge is-waiting_credentials">待验证</span>
+        <button id="themeToggle" class="btn btn-outline-secondary btn-sm" type="button">主题</button>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <section class="work-panel credential-panel" aria-labelledby="credentialHeading">
+        <div class="panel-heading">
+          <h2 id="credentialHeading">1. 登录凭据</h2>
+          <span id="sessionStatus">尚未验证</span>
+        </div>
+        <div class="credential-layout">
+          <div>
+            <label class="form-label" for="credentials">菊芳 Cookie Header 或 Copy as cURL</label>
+            <textarea id="credentials" class="form-control" rows="4" autocomplete="off" spellcheck="false" placeholder="粘贴菊芳已登录请求的完整 Copy as cURL 或 Cookie Header"></textarea>
+          </div>
+          <button id="verifyButton" class="btn btn-primary" type="button">验证凭据</button>
+        </div>
+        <dl class="session-summary">
+          <div><dt>人员列表探针</dt><dd id="serverTotal">-</dd></div>
+          <div><dt>验证时间</dt><dd id="sessionVerifiedAt">-</dd></div>
+          <div><dt>Cookie 字段</dt><dd id="cookieCount">0</dd></div>
+          <div><dt>当前登录人</dt><dd id="sessionIdentity">-</dd></div>
+        </dl>
+        <div class="keepalive-summary" data-keepalive-widget>
+          <div class="keepalive-ring" id="keepAliveRing" hidden>
+            <span id="keepAliveCountdown">--</span>
+          </div>
+          <div class="keepalive-copy">
+            <strong id="keepAliveStatus">保活未启动</strong>
+            <span id="keepAliveDetail">验证后启动保活独立检查</span>
+          </div>
+        </div>
+        <div id="savedCredentialsPanel" class="saved-credential-panel" hidden>
+          <div class="saved-credential-heading">
+            <label class="form-label" for="savedCredentials">当前页凭据</label>
+            <button id="copyCredentialsButton" class="btn btn-outline-secondary btn-sm" type="button">复制凭据</button>
+          </div>
+          <textarea id="savedCredentials" class="form-control saved-credential-text" rows="3" readonly spellcheck="false"></textarea>
+        </div>
+      </section>
+
+      <section class="work-panel input-panel" aria-labelledby="inputHeading">
+        <div class="panel-heading"><h2 id="inputHeading">2. 拉取范围</h2></div>
+        <div class="input-content">
+          <dl class="scope-summary">
+            <div><dt>接口</dt><dd>机长年度 others/list（LINE）</dd></div>
+            <div><dt>抓取方式</dt><dd>动态分页全量</dd></div>
+          </dl>
+        </div>
+        <div class="stage-actions">
+          <button id="runButton" class="btn btn-success" type="button" disabled>开始拉取</button>
+          <button id="stopButton" class="btn btn-danger" type="button" disabled>停止后续请求</button>
+          <button id="resetButton" class="btn btn-outline-secondary" type="button">重置任务</button>
+        </div>
+      </section>
+
+      <section class="work-panel status-panel" aria-labelledby="statusHeading">
+        <div class="panel-heading"><h2 id="statusHeading">3. 运行状态</h2><span id="progressText">0 / 0</span></div>
+        <div class="progress" role="progressbar" aria-label="拉取进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <dl class="run-summary">
+          <div><dt>总数</dt><dd id="totalCount">0</dd></div>
+          <div><dt>已完成</dt><dd id="completedCount">0</dd></div>
+          <div><dt>成功</dt><dd id="successCount">0</dd></div>
+          <div><dt>失败</dt><dd id="failedCount">0</dd></div>
+        </dl>
+        <div class="current-record"><span>当前记录</span><strong id="currentRecord">-</strong></div>
+        <a id="excelDownload" class="btn btn-outline-secondary disabled" aria-disabled="true">下载结果 Excel</a>
+      </section>
+
+      <section class="work-panel results-panel" aria-labelledby="resultsHeading">
+        <div class="panel-heading">
+          <h2 id="resultsHeading">检查结果</h2>
+          <span id="resultsCount">0 条</span>
+        </div>
+        <div id="resultsViewport" class="result-viewport">
+          <div id="resultsEmpty" class="results-empty">尚无已返回结果</div>
+          <table id="resultsTable" class="result-table" hidden>
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="result-pagination">
+          <button id="previousPage" class="btn btn-outline-secondary btn-sm" type="button" disabled>上一页</button>
+          <span id="pageText">第 1 / 1 页</span>
+          <button id="nextPage" class="btn btn-outline-secondary btn-sm" type="button" disabled>下一页</button>
+        </div>
+      </section>
+
+      <section class="work-panel log-panel" aria-labelledby="logHeading">
+        <div class="panel-heading"><h2 id="logHeading">活动日志</h2></div>
+        <ol id="logList" class="log-list" aria-live="polite"><li class="is-muted">尚无运行记录</li></ol>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

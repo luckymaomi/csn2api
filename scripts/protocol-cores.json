@@ -23,8 +23,13 @@
     "systemId": "caac-fsop",
     "protocol": "caac_protocol",
     "apiPackage": "caac",
-    "catalogModules": ["caac-pilot-export"],
-    "targets": ["api-docs", "http-caac-pilot-export-helper"]
+    "catalogModules": ["caac-pilot-export", "caac-pc-check", "caac-line-check"],
+    "targets": [
+      "api-docs",
+      "http-caac-pilot-export-helper",
+      "http-caac-pc-check-helper",
+      "http-caac-line-check-helper"
+    ]
   },
   {
     "systemId": "oa",

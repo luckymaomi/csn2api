@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 2,
+  "id": "caac-line-check",
+  "systemId": "caac-fsop",
+  "name": "菊芳机长年度接口",
+  "navigationGroup": "民航飞行标准监督管理",
+  "description": "分页读取机长年度航线检查（LINE）列表。",
+  "baseUrl": "https://fsop.caac.gov.cn",
+  "navigationUrl": "https://fsop.caac.gov.cn/yzzzm/check/page/121jzhzjc",
+  "cookies": [
+    { "name": "yzzzm", "required": true, "description": "菊芳应用会话 Cookie" },
+    { "name": "JSESSIONID", "required": true, "description": "Java Web 会话 Cookie" },
+    { "name": "home", "required": true, "description": "门户桌面会话 Cookie" }
+  ],
+  "commonHeaders": [
+    { "name": "Accept", "value": "application/json, text/javascript, */*; q=0.01", "description": "JSON/XHR 响应" },
+    { "name": "Content-Type", "value": "application/x-www-form-urlencoded; charset=UTF-8", "description": "表单请求" },
+    { "name": "Origin", "value": "https://fsop.caac.gov.cn", "description": "同源请求来源" },
+    { "name": "X-Requested-With", "value": "XMLHttpRequest", "description": "XHR 标记" }
+  ],
+  "groups": [ { "id": "line-check", "name": "机长年度" } ],
+  "endpointDefaults": { "execution": { "kind": "direct-http", "steps": [ { "id": "request", "requestRef": "$endpoint", "role": "primary", "cardinality": "once" } ] } },
+  "endpoints": [
+    {
+      "id": "line-list",
+      "groupId": "line-check",
+      "name": "机长年度分页列表",
+      "summary": "按 checkType=LINE 分页返回机长年度航线检查记录；本地工作台按 total 动态翻页后导出中文 Excel。",
+      "risk": "read",
+      "method": "POST",
+      "path": "/yzzzm/check/others/list",
+      "requestEncoding": "application/x-www-form-urlencoded",
+      "parameters": [
+        { "name": "isDetail", "in": "form", "label": "明细标记", "type": "text", "default": "N", "fixed": true },
+        { "name": "archiveNo", "in": "form", "label": "档案号", "type": "text", "default": "", "includeWhenEmpty": true },
+        { "name": "licenseNo", "in": "form", "label": "执照号", "type": "text", "default": "", "includeWhenEmpty": true },
+        { "name": "regionId", "in": "form", "label": "管理局", "type": "text", "default": "", "includeWhenEmpty": true },
+        { "name": "orgId", "in": "form", "label": "航空公司", "type": "text", "default": "", "includeWhenEmpty": true },
+        { "name": "pilotname", "in": "form", "label": "姓名", "type": "text", "default": "", "includeWhenEmpty": true },
+        { "name": "checkType", "in": "form", "label": "检查类型", "type": "text", "default": "LINE", "fixed": true },
+        { "name": "gqjg_state", "in": "form", "label": "状态", "type": "text", "default": "", "includeWhenEmpty": true },
+        { "name": "page", "in": "form", "label": "页码", "type": "number", "required": true, "default": "1" },
+        { "name": "rows", "in": "form", "label": "页大小", "type": "number", "required": true, "default": "100" },
+        { "name": "sort", "in": "form", "label": "排序字段", "type": "text", "default": "CHECK_DATE", "fixed": true },
+        { "name": "order", "in": "form", "label": "排序方向", "type": "text", "default": "desc", "fixed": true }
+      ],
+      "response": {
+        "format": "JSON",
+        "statuses": [ { "code": 200, "description": "{total:number, rows:object[]}" } ],
+        "fields": [
+          { "name": "total", "type": "number", "description": "记录总数" },
+          { "name": "rows", "type": "array", "description": "当前页机长年度记录" }
+        ]
+      }
+    }
+  ],
+  "technicalNotes": [
+    "展示名统一为菊芳；技术标识仍为 caac_protocol / caac-fsop。",
+    "Referer 为 /yzzzm/check/page/121jzhzjc。",
+    "表单状态字段名为 gqjg_state（下划线）；本地工作台导出中文列含人表机长年度应对齐日。"
+  ]
+}

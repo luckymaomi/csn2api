@@ -126,6 +126,18 @@
       "name": "菊芳飞行员信息接口",
       "description": "飞行员动态分页列表，以及按姓名唯一定位后读取详情的只读正向链路",
       "source": "./caac-pilot-export.json"
+    },
+    {
+      "id": "caac-pc-check",
+      "name": "菊芳熟练检查接口",
+      "description": "熟练检查 pc/list 分页只读链路，支持机长与副驾驶检查类型",
+      "source": "./caac-pc-check.json"
+    },
+    {
+      "id": "caac-line-check",
+      "name": "菊芳机长年度接口",
+      "description": "机长年度 others/list 分页只读链路，检查类型固定为 LINE",
+      "source": "./caac-line-check.json"
     }
   ]
 }

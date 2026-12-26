@@ -7,6 +7,7 @@ from typing import Callable
 import requests
 
 from caac_protocol import (
+    CaacCheckListClient,
     CaacProtocolClient,
     CaacProtocolError,
     CaacSessionExpired,
@@ -75,7 +76,11 @@ class CaacAdapter:
         }
 
     def protocol_for_workbench(self, entry: str) -> CaacProtocolClient:
-        if entry != "http-caac-pilot-export-helper":
+        if entry not in {
+            "http-caac-pilot-export-helper",
+            "http-caac-pc-check-helper",
+            "http-caac-line-check-helper",
+        }:
             raise ExecutionError("菊芳工作台没有登记共享协议")
         return self._core()
 
@@ -117,6 +122,38 @@ class CaacAdapter:
                 lambda: self._core().request_detail(str(listing.get("pilotId") or ""))
             )  # type: ignore[misc]
             data = parse_pilot_detail(payload, {"matchedListRows": 1, "scannedListRows": scanned})
+        elif record.full_id == "caac-pc-check.pc-list":
+            try:
+                page = int(supplied.get("page") or 1)
+                page_size = int(supplied.get("rows") or 100)
+            except (TypeError, ValueError) as error:
+                raise ValueError("页码和页大小必须是整数") from error
+            check_type = str(supplied.get("checkType") or "PC-PIC").strip() or "PC-PIC"
+            response, rows, total = self._call(
+                lambda: CaacCheckListClient(self._core()).request_pc_page(
+                    page,
+                    page_size,
+                    check_type=check_type,
+                    gqjgstate=str(supplied.get("gqjgstate") or ""),
+                    pilotname=str(supplied.get("pilotname") or ""),
+                )
+            )  # type: ignore[misc]
+            data = {"total": total, "rows": rows, "checkType": check_type, "page": page, "rowsPerPage": page_size}
+        elif record.full_id == "caac-line-check.line-list":
+            try:
+                page = int(supplied.get("page") or 1)
+                page_size = int(supplied.get("rows") or 100)
+            except (TypeError, ValueError) as error:
+                raise ValueError("页码和页大小必须是整数") from error
+            response, rows, total = self._call(
+                lambda: CaacCheckListClient(self._core()).request_line_page(
+                    page,
+                    page_size,
+                    gqjg_state=str(supplied.get("gqjg_state") or ""),
+                    pilotname=str(supplied.get("pilotname") or ""),
+                )
+            )  # type: ignore[misc]
+            data = {"total": total, "rows": rows, "checkType": "LINE", "page": page, "rowsPerPage": page_size}
         else:
             raise ExecutionError("当前菊芳入口不支持该业务接口")
         return {
