@@ -186,11 +186,14 @@ def parse_check_page(payload: Any) -> tuple[list[dict[str, Any]], int]:
 def collect_check_pages(
     page_size: int,
     fetch_page: Callable[[int, int], tuple[list[dict[str, Any]], int]],
+    should_stop: Callable[[], bool] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     records: list[dict[str, Any]] = []
     total: int | None = None
     page = 1
     while True:
+        if should_stop and should_stop():
+            break
         rows, reported_total = fetch_page(page, page_size)
         total = reported_total if total is None else total
         if reported_total != total:
@@ -323,6 +326,7 @@ class CaacCheckListClient:
         page_size: int = 100,
         gqjgstate: str = "",
         on_page: Callable[[int, int, int], None] | None = None,
+        should_stop: Callable[[], bool] | None = None,
     ) -> tuple[list[dict[str, Any]], int]:
         def fetch(page: int, size: int) -> tuple[list[dict[str, Any]], int]:
             rows, total = self.fetch_pc_page(page, size, check_type=check_type, gqjgstate=gqjgstate)
@@ -330,7 +334,7 @@ class CaacCheckListClient:
                 on_page(page, len(rows), total)
             return rows, total
 
-        return collect_check_pages(page_size, fetch)
+        return collect_check_pages(page_size, fetch, should_stop=should_stop)
 
     def request_line_page(
         self,
@@ -370,6 +374,7 @@ class CaacCheckListClient:
         page_size: int = 100,
         gqjg_state: str = "",
         on_page: Callable[[int, int, int], None] | None = None,
+        should_stop: Callable[[], bool] | None = None,
     ) -> tuple[list[dict[str, Any]], int]:
         def fetch(page: int, size: int) -> tuple[list[dict[str, Any]], int]:
             rows, total = self.fetch_line_page(page, size, gqjg_state=gqjg_state)
@@ -377,7 +382,7 @@ class CaacCheckListClient:
                 on_page(page, len(rows), total)
             return rows, total
 
-        return collect_check_pages(page_size, fetch)
+        return collect_check_pages(page_size, fetch, should_stop=should_stop)
 
 
 def iter_pc_modes(mode: str) -> list[str]:

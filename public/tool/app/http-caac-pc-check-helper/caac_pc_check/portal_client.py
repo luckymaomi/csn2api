@@ -26,6 +26,7 @@ PortalSessionExpired = CaacSessionExpired
 PortalContractError = CaacContractError
 
 OnPage = Callable[[int, int, int], None]
+ShouldStop = Callable[[], bool]
 
 
 class PortalClient:
@@ -49,7 +50,6 @@ class PortalClient:
 
     @property
     def checks(self) -> CaacCheckListClient:
-        # 共享会话会替换 protocol；每次经属性取新 client，避免绑死旧协议实例。
         return CaacCheckListClient(self.protocol)
 
     def load_credentials(self, source: str) -> dict[str, object]:
@@ -71,16 +71,20 @@ class PortalClient:
         *,
         page_size: int = 100,
         on_page: OnPage | None = None,
+        should_stop: ShouldStop | None = None,
     ) -> tuple[list[dict[str, str]], int]:
         self.require_credentials()
         rows: list[dict[str, str]] = []
         reported = 0
         for check_type in iter_pc_modes(mode):
+            if should_stop and should_stop():
+                break
             side = pc_side_label(check_type)
             raw_rows, total = self.checks.fetch_all_pc(
                 check_type=check_type,
                 page_size=page_size,
                 on_page=on_page,
+                should_stop=should_stop,
             )
             reported += total
             rows.extend(flatten_pc_row(row, side=side) for row in raw_rows)

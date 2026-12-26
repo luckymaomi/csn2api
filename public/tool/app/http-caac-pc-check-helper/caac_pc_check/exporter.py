@@ -60,8 +60,7 @@ class ResultExporter:
         for header, value in export_row.items():
             cell = self.sheet.cell(row_index, self.header_positions[header], value)
             cell.alignment = Alignment(vertical="top", wrap_text=True)
-        if self._row_count == 1 or self._row_count % 50 == 0:
-            self._save_checkpoint()
+        self._save_checkpoint()
         return self.path
 
     def finalize(self) -> Path:

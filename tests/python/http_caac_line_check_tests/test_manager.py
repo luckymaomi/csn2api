@@ -34,8 +34,8 @@ class FakeClient:
     def check_session(self) -> None:
         return
 
-    def fetch_export_rows(self, *, page_size: int = 100, on_page=None):
-        del page_size
+    def fetch_export_rows(self, *, page_size: int = 100, on_page=None, should_stop=None):
+        del page_size, should_stop
         self.calls += 1
         if on_page:
             on_page(1, 1, 1)

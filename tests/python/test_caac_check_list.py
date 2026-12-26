@@ -9,6 +9,7 @@ sys.path.insert(0, str(SHARED))
 
 from caac_protocol.check_list import (  # noqa: E402
     align_date_from_next,
+    collect_check_pages,
     flatten_line_row,
     flatten_pc_row,
     iter_pc_modes,
@@ -41,6 +42,19 @@ class CheckListTests(unittest.TestCase):
         self.assertEqual(row["检查侧"], "机长")
         self.assertEqual(row["状态"], "正常")
         self.assertEqual(row["人表熟练检查应对齐日"], "2026-08-31")
+
+    def test_collect_check_pages_stops_before_next_request(self) -> None:
+        calls: list[int] = []
+
+        def fetch(page: int, size: int) -> tuple[list[dict[str, object]], int]:
+            del size
+            calls.append(page)
+            return [{"id": page}], 3
+
+        rows, total = collect_check_pages(100, fetch, should_stop=lambda: len(calls) >= 1)
+        self.assertEqual(total, 3)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(calls, [1])
 
     def test_flatten_line_row(self) -> None:
         row = flatten_line_row(

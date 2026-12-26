@@ -24,6 +24,7 @@ PortalSessionExpired = CaacSessionExpired
 PortalContractError = CaacContractError
 
 OnPage = Callable[[int, int, int], None]
+ShouldStop = Callable[[], bool]
 
 
 class PortalClient:
@@ -67,9 +68,14 @@ class PortalClient:
         *,
         page_size: int = 100,
         on_page: OnPage | None = None,
+        should_stop: ShouldStop | None = None,
     ) -> tuple[list[dict[str, str]], int]:
         self.require_credentials()
-        raw_rows, total = self.checks.fetch_all_line(page_size=page_size, on_page=on_page)
+        raw_rows, total = self.checks.fetch_all_line(
+            page_size=page_size,
+            on_page=on_page,
+            should_stop=should_stop,
+        )
         return [flatten_line_row(row) for row in raw_rows], total
 
     def headers(self) -> list[str]:

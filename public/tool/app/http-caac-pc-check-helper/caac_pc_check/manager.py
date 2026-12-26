@@ -118,8 +118,6 @@ class RunManager:
         exporter = ResultExporter(self.app_directory / "results" / run_id, run_id)
         try:
             def on_page(page: int, count: int, total: int) -> None:
-                if self._stop_event.is_set():
-                    return
                 with self._lock:
                     self._state["progress"] = {
                         "total": total,
@@ -129,14 +127,12 @@ class RunManager:
                         "current": f"分页拉取第 {page} 页（本页 {count} / 合计 {total}）",
                     }
 
-            rows, reported = self.client.fetch_export_rows(mode, on_page=on_page)
-            if self._stop_event.is_set():
-                with self._lock:
-                    self._state["phase"] = "terminated"
-                    self._state["message"] = "任务已终止，未写出结果"
-                    self._log("warning", str(self._state["message"]))
-                return
-
+            rows, reported = self.client.fetch_export_rows(
+                mode,
+                on_page=on_page,
+                should_stop=self._stop_event.is_set,
+            )
+            stopped = self._stop_event.is_set()
             with self._lock:
                 self._path = exporter.path
                 self._state["progress"] = {
@@ -149,8 +145,6 @@ class RunManager:
                 self._log("info", f"列表拉取完成：接口合计 {reported}，展开行数 {len(rows)}")
 
             for index, row in enumerate(rows, 1):
-                if self._stop_event.is_set():
-                    break
                 self._persist(exporter, index, row)
                 with self._lock:
                     self._state["progress"] = {
@@ -163,8 +157,8 @@ class RunManager:
 
             path = exporter.finalize()
             with self._lock:
-                self._path = path
                 completed = len(self._preview_rows)
+                self._path = path if completed else None
                 self._state["progress"] = {
                     "total": len(rows),
                     "completed": completed,
@@ -173,13 +167,18 @@ class RunManager:
                     "current": "",
                 }
                 self._state["downloads"] = {"excel": completed > 0}
-                if self._stop_event.is_set():
+                if stopped:
                     self._state["phase"] = "terminated"
-                    self._state["message"] = f"任务已终止，已保存 {completed} 行"
+                    self._state["message"] = (
+                        f"任务已终止，已保存 {completed} 行"
+                        if completed
+                        else "任务已终止，未写出结果"
+                    )
+                    self._log("warning", str(self._state["message"]))
                 else:
                     self._state["phase"] = "completed"
                     self._state["message"] = f"拉取完成：写出 {completed} 行（接口合计 {reported}）"
-                self._log("success", str(self._state["message"]))
+                    self._log("success", str(self._state["message"]))
         except PortalSessionExpired as error:
             self.client.invalidate_credentials()
             with self._lock:
