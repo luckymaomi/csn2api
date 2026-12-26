@@ -99,17 +99,17 @@ def verify_start_all_shared(credentials: str, staff_number: str, staff_name: str
             "schemaVersion": 1,
             "systems": [{"systemId": "flight-portal", "credentials": credentials}],
         }
-        stage = "验证统一会话"
+        stage = "验证账号池"
         loaded = _post(base_url, "/__runtime__/credentials", bundle)
         if loaded.get("failed") or "flight-portal" not in loaded.get("imported", []):
             errors = loaded.get("failed", [])
             detail = errors[0].get("error", "") if errors and isinstance(errors[0], dict) else "会话验证未成功"
-            raise RuntimeError(f"统一会话验证失败：{redact(detail)}")
+            raise RuntimeError(f"账号池验证失败：{redact(detail)}")
 
         shared_status = _get(base_url, "/__runtime__/sessions")
         session = shared_status.get("sessions", {}).get("flight-portal", {})
         if session.get("ready") is not True:
-            raise RuntimeError("统一会话管理页未报告有效门户会话")
+            raise RuntimeError("账号池管理页未报告有效门户会话")
 
         today = date.today().isoformat()
         stage = "查询 API 飞行经历"
@@ -125,7 +125,7 @@ def verify_start_all_shared(credentials: str, staff_number: str, staff_name: str
 
         workbench_status = _get(base_url, "/apps/http-flight-stats-helper/api/status")
         if workbench_status.get("session", {}).get("verified") is not True:
-            raise RuntimeError("经历起落查询工作台没有观察到统一会话状态")
+            raise RuntimeError("经历起落查询工作台没有观察到账号池状态")
         if manager.client.protocol is not supervisor.shared_executor.adapters["flight-portal"].flight_stats:
             raise RuntimeError("经历起落查询工作台未绑定中心协议实例")
 
@@ -148,7 +148,7 @@ def verify_start_all_shared(credentials: str, staff_number: str, staff_name: str
         if (app_columns, app_values) != (api_columns, api_row):
             raise RuntimeError("API 与工作台的经历起落结果不一致")
 
-        print(f"[start_all] 统一会话验证通过，经历起落 API 与工作台结果一致，共 {len(api_columns)} 个字段。")
+        print(f"[start_all] 账号池验证通过，经历起落 API 与工作台结果一致，共 {len(api_columns)} 个字段。")
         return 0
     except Exception as error:  # noqa: BLE001 - report a redacted real-verification result
         print(f"[start_all] 真实验收失败，阶段 {stage}，错误类型 {type(error).__name__}")

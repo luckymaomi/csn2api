@@ -68,7 +68,7 @@ def check_layout(project_root: Path) -> None:
     if not (app_root / "api-docs" / "start.py").is_file():
         raise RuntimeError("API 文档缺少独立启动入口")
     if not (app_root / "session-manager" / "home-rail.mjs").is_file():
-        raise RuntimeError("缺少统一会话首页挂载脚本")
+        raise RuntimeError("缺少账号池首页挂载脚本")
 
 
 def parse_args() -> argparse.Namespace:

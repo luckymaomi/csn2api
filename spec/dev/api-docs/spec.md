@@ -33,7 +33,7 @@ API 文档是跨系统 HTTP 接口的事实导航和真实调试器，不是独�
 
 页面只提交完整 endpoint ID 和业务参数，基础地址、路径和方法来自目录。后端按 `systemId` 选择适配器，区分 HTTP 状态、登录失效、解析错误和业务返回；HTTP 200 不单独代表业务成功。结构化表格、原始 JSON/HTML、响应 Headers 和状态码同时返回。
 
-API 文档服务同时提供 `/api/universal-query/v1` 机器接口，供机器人和 CLI 使用。该接口在 `universal_query` 模块内把同一 `ApiCatalog` 动态投影为操作、参数、默认值、固定/自动项、最少用户输入和读写风险，不维护第二份操作清单或协议实现。经 `start_all.py` 访问时，它通过 API executor 使用首页左侧统一会话验证的中心系统会话和保活；会话状态读取已脱敏。普通和渐进执行统一返回操作、系统、风险、状态和安全的 `summary`/`tables`，不返回 Cookie、请求 URL、原始正文或调试 headers。写操作仍在动态清单和同一执行入口中开放，但真实调用遵守现有当次生产授权边界。完整 HTTP 契约见 `spec/dev/universal-query/spec.md`。
+API 文档服务同时提供 `/api/universal-query/v1` 机器接口，供机器人和 CLI 使用。该接口在 `universal_query` 模块内把同一 `ApiCatalog` 动态投影为操作、参数、默认值、固定/自动项、最少用户输入和读写风险，不维护第二份操作清单或协议实现。经 `start_all.py` 访问时，它通过 API executor 使用首页左侧账号池验证的中心系统会话和保活；会话状态读取已脱敏。普通和渐进执行统一返回操作、系统、风险、状态和安全的 `summary`/`tables`，不返回 Cookie、请求 URL、原始正文或调试 headers。写操作仍在动态清单和同一执行入口中开放，但真实调用遵守现有当次生产授权边界。完整 HTTP 契约见 `spec/dev/universal-query/spec.md`。
 
 生产请求仍由 Python `requests` 发送，但共享 protocol core 会显式设置浏览器 User-Agent，不使用 `python-requests/...` 默认标识；OA 完整 cURL 中存在 User-Agent 时优先复用用户提供的值，未提供时才使用默认浏览器 User-Agent。
 

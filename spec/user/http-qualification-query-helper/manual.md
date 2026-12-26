@@ -2,7 +2,7 @@
 
 ## 统一入口与登录
 
-从 `start_all.py` 打开的首页进入本工作台。先在首页左侧统一会话中选择飞行门户并验证登录，再返回工作台。页面显示当前登录人和共享会话状态。查询按输入顺序逐人执行。
+从 `start_all.py` 打开的首页进入本工作台。先在首页左侧账号池中选择飞行门户并验证登录，再返回工作台。页面显示当前登录人和共享会话状态。查询按输入顺序逐人执行。
 
 ## 输入与查询
 
@@ -33,4 +33,4 @@ Excel 模板请在纯前端工具详情页点击“下载 Excel 模板”获取�
 
 ## Agent 接口
 
-Agent 先在首页左侧统一会话验证飞行门户，再调用 `POST /api/start` 开始数据检查和查询。Excel 使用 `excelName` 与 `excelBase64`，粘贴输入使用 `pastedText`；通过 `GET /api/status` 轮询，通过 download 接口获取 Excel、JSON 和文本报告。
+Agent 先在首页左侧账号池验证飞行门户，再调用 `POST /api/start` 开始数据检查和查询。Excel 使用 `excelName` 与 `excelBase64`，粘贴输入使用 `pastedText`；通过 `GET /api/status` 轮询，通过 download 接口获取 Excel、JSON 和文本报告。

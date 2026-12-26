@@ -2,7 +2,7 @@
 
 ## 统一入口与登录
 
-从 `start_all.py` 打开的首页进入本工作台。先在首页左侧统一会话中选择飞行门户并验证登录，再返回工作台。页面显示当前登录人和共享保活状态。进入本页后先点“加载锁班类型”，再做数据检查或录入。
+从 `start_all.py` 打开的首页进入本工作台。先在首页左侧账号池中选择飞行门户并验证登录，再返回工作台。页面显示当前登录人和共享保活状态。进入本页后先点“加载锁班类型”，再做数据检查或录入。
 
 ## 准备数据
 
@@ -48,4 +48,4 @@ Excel 模板请在纯前端工具详情页点击“下载 Excel 模板”获取�
 
 ## Agent HTTP 入口
 
-先在首页左侧统一会话验证飞行门户，再调用 `POST /api/start` 开始数据检查和录入。Excel 内容使用 Base64 字段 `excelBase64`，粘贴内容使用 `pastedText`。通过 `GET /api/status` 轮询进度，通过 `GET /api/download/result` 下载结果。
+先在首页左侧账号池验证飞行门户，再调用 `POST /api/start` 开始数据检查和录入。Excel 内容使用 Base64 字段 `excelBase64`，粘贴内容使用 `pastedText`。通过 `GET /api/status` 轮询进度，通过 `GET /api/download/result` 下载结果。

@@ -1,12 +1,12 @@
 # API 文档用户手册
 
-从工具首页顶栏打开“API 文档”。该入口不占用工具卡片；页面左侧按飞行门户、OA、SOC 和菊芳分组当前 catalog 中的 GET/POST 接口（菊芳与口语局方、技术 id `caac-fsop` 同义）。接口调试前先从页面顶部回到首页左侧统一会话验证对应入口 Cookie。分组和模块都可以用箭头展开或收起。
+从工具首页顶栏打开“API 文档”。该入口不占用工具卡片；页面左侧按飞行门户、OA、SOC 和菊芳分组当前 catalog 中的 GET/POST 接口（菊芳与口语局方、技术 id `caac-fsop` 同义）。接口调试前先从页面顶部回到首页左侧账号池验证对应入口 Cookie。分组和模块都可以用箭头展开或收起。
 
 手机访问时，页面依次显示使用状态、搜索与导出操作、接口目录、文档和调试区域；顶部操作自动排成两列，不需要横向拖动页面。字段较多的参数表和响应表仍可在表格区域内左右滚动。
 
 ## Cookie
 
-从 API 文档顶部回到首页左侧统一会话，按业务系统粘贴 Cookie Header 或浏览器 Network 的 Copy as cURL。验证成功后，该系统的 API 调试和工作台共用同一登录会话与保活状态。API 文档显示当前接口所属系统的登录状态。
+从 API 文档顶部回到首页左侧账号池，按业务系统粘贴 Cookie Header 或浏览器 Network 的 Copy as cURL。验证成功后，该系统的 API 调试和工作台共用同一登录会话与保活状态。API 文档显示当前接口所属系统的登录状态。
 
 飞行门户的训练安排目录提供动态训练类别、单页请求和按周/月/年遍历分页的只读调试入口。区域默认配置、跨类别汇总和 Excel 明细由“飞行门户训练安排查询”工作台执行。
 
@@ -24,7 +24,7 @@ API 文档的生产请求仍由 Python `requests` 发送，但请求头会显式
 
 ## 万能查询
 
-机器人、CLI 和其他受控程序可使用统一入口下 `/api-docs/api/universal-query/v1` 的标准 JSON 接口，而不是消费调试页面的原始正文和响应 headers。先在首页左侧统一会话验证系统，再读取 `GET /sessions` 与 `GET /operations`，按每个操作的 `minimumInput` 向用户收集最少字段，并向 `POST /executions` 提交 `operation` 与 `parameters`。固定和自动参数由服务处理，Catalog 默认值会自动补齐。查询结果只有摘要和表格，不回传 Cookie、请求 URL、原始响应或调试 headers；渐进操作返回 `runId` 后以 `GET /executions/<runId>` 轮询。读写操作都会列出，调用 `risk=write` 的操作前仍需取得当前对象和动作授权。完整请求示例见 `spec/user/universal-query/manual.md`。
+机器人、CLI 和其他受控程序可使用统一入口下 `/api-docs/api/universal-query/v1` 的标准 JSON 接口，而不是消费调试页面的原始正文和响应 headers。先在首页左侧账号池验证系统，再读取 `GET /sessions` 与 `GET /operations`，按每个操作的 `minimumInput` 向用户收集最少字段，并向 `POST /executions` 提交 `operation` 与 `parameters`。固定和自动参数由服务处理，Catalog 默认值会自动补齐。查询结果只有摘要和表格，不回传 Cookie、请求 URL、原始响应或调试 headers；渐进操作返回 `runId` 后以 `GET /executions/<runId>` 轮询。读写操作都会列出，调用 `risk=write` 的操作前仍需取得当前对象和动作授权。完整请求示例见 `spec/user/universal-query/manual.md`。
 
 飞行人员信息查询的运行资格接口默认包含当前和历史资格，等价于门户勾选“查看历史资格”。培训记录接口在文档中按页单次调用；要读取全部分页，请使用“飞行门户飞行人员信息查询”工作台。
 

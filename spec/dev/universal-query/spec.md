@@ -29,6 +29,6 @@
 
 ## 凭据与交付
 
-`start_all.py` 运行时的凭据由首页左侧统一会话载入中心 adapter，万能查询通过同一 adapter 执行操作。万能查询的会话、执行、错误与日志响应不得回显 Cookie、`Set-Cookie`、`Authorization` 或原始请求/响应内容。`examples/` 只保留不含真实凭据或业务数据的 JSON 模板。
+`start_all.py` 运行时的凭据由首页左侧账号池载入中心 adapter，万能查询通过同一 adapter 执行操作。万能查询的会话、执行、错误与日志响应不得回显 Cookie、`Set-Cookie`、`Authorization` 或原始请求/响应内容。`examples/` 只保留不含真实凭据或业务数据的 JSON 模板。
 
 构建整体复制 API 文档目录，因而模块、模板和本地服务随 API 文档既有独立运行与统一网关分发，不需要新增工具卡、页面或第二个启动入口。

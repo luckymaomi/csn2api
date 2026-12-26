@@ -1,4 +1,4 @@
-/** Mount unified-session UI into the homepage session rail. */
+/** Mount account-pool UI into the homepage session rail. */
 
 import {
   clearSystemSession,
