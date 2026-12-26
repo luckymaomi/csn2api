@@ -1,4 +1,4 @@
-/** Mount unified-session UI into a prepared panel shell. */
+/** Mount unified-session UI into the homepage session rail. */
 
 import {
   clearSystemSession,
@@ -7,15 +7,13 @@ import {
   importCredentialBundle,
   verifySystemCredentials,
 } from "./session-api.mjs";
-import { renderStatus } from "./session-status.mjs";
+import { countdownFor, renderStatus } from "./session-status.mjs";
 import { getSystemSectionTemplate } from "./session-template.mjs";
 
 /**
  * @param {HTMLElement} root panel shell with toolbar / list hooks
- * @param {{ mode?: "rail" | "page" }} [options]
  */
-export async function mountSessionPanel(root, options = {}) {
-  const mode = options.mode === "page" ? "page" : "rail";
+export async function mountSessionPanel(root) {
   const list = root.querySelector("[data-system-list]");
   const fileInput = root.querySelector("[data-bundle-file]");
   const importButton = root.querySelector('[data-action-global="import"]');
@@ -25,12 +23,15 @@ export async function mountSessionPanel(root, options = {}) {
   }
 
   const template = await getSystemSectionTemplate();
-  root.dataset.mode = mode;
+  root.dataset.mode = "rail";
 
   const states = new Map();
   const timers = new Map();
+  /** Armed after seeing a positive countdown; fires one status sync when it hits 0. */
+  const expiryArmed = new Map();
   let toastTimer = 0;
   let toastHideTimer = 0;
+  let expirySyncQueued = false;
   /** @type {HTMLElement | null} */
   let toast = null;
 
@@ -51,7 +52,6 @@ export async function mountSessionPanel(root, options = {}) {
     node.hidden = false;
     window.clearTimeout(toastTimer);
     window.clearTimeout(toastHideTimer);
-    // Force reflow so repeat toasts still animate in.
     node.classList.remove("is-visible");
     void node.offsetWidth;
     node.classList.add("is-visible");
@@ -61,11 +61,6 @@ export async function mountSessionPanel(root, options = {}) {
         node.hidden = true;
       }, 180);
     }, 1800);
-  }
-
-  function markExpanded(panel) {
-    panel.classList.add("is-expanded");
-    panel.querySelector("[data-toggle]")?.setAttribute("aria-expanded", "true");
   }
 
   function renderSystem(system, status) {
@@ -78,7 +73,7 @@ export async function mountSessionPanel(root, options = {}) {
     const input = panel.querySelector("[data-credentials]");
     input.id = `credentials-${systemId}`;
     input.placeholder = String(system.credentialPlaceholder || "粘贴完整 Cookie Header 或 Copy as cURL");
-    input.rows = mode === "rail" ? 5 : 7;
+    input.rows = 5;
 
     const steps = panel.querySelector("[data-credential-steps]");
     steps.replaceChildren();
@@ -94,7 +89,6 @@ export async function mountSessionPanel(root, options = {}) {
       note.hidden = !noteText;
     }
 
-    markExpanded(panel);
     list.append(fragment);
     states.set(systemId, status || { ready: false });
     renderStatus(panel, timers, states.get(systemId));
@@ -106,8 +100,33 @@ export async function mountSessionPanel(root, options = {}) {
   }
 
   function refreshStatus() {
+    let shouldSync = false;
     for (const panel of list.querySelectorAll(".system-section")) {
-      renderStatus(panel, timers, states.get(panel.dataset.systemId));
+      const systemId = panel.dataset.systemId;
+      const status = states.get(systemId);
+      renderStatus(panel, timers, status);
+      const countdown = countdownFor(timers, systemId, status);
+      if (countdown && countdown.remaining > 0.5) {
+        expiryArmed.set(systemId, true);
+      } else if (expiryArmed.get(systemId)) {
+        expiryArmed.set(systemId, false);
+        shouldSync = true;
+      }
+    }
+    if (shouldSync) void syncAfterExpiry();
+  }
+
+  async function syncAfterExpiry() {
+    if (expirySyncQueued) return;
+    expirySyncQueued = true;
+    try {
+      await loadStatuses();
+    } catch {
+      /* keep local paint; next arm/expiry can retry */
+    } finally {
+      window.setTimeout(() => {
+        expirySyncQueued = false;
+      }, 1200);
     }
   }
 
@@ -152,6 +171,7 @@ export async function mountSessionPanel(root, options = {}) {
       const systemId = panel.dataset.systemId;
       const result = await clearSystemSession(systemId);
       states.set(systemId, result.sessions?.[systemId] || { ready: false });
+      expiryArmed.delete(systemId);
       panel.querySelector("[data-credentials]").value = "";
       renderStatus(panel, timers, states.get(systemId));
       showNotice(`${panel.querySelector("[data-system-name]").textContent} 会话已清除`);
@@ -235,9 +255,5 @@ export async function mountSessionPanel(root, options = {}) {
   });
 
   void loadStatuses().catch((error) => showNotice(error.message || String(error), true));
-  window.setInterval(() => {
-    refreshStatus();
-    void loadStatuses().catch(() => {});
-  }, 5000);
   window.setInterval(refreshStatus, 1000);
 }

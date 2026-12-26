@@ -59,12 +59,8 @@ def create_gateway_server(
             if parsed.path.startswith("/__runtime__/"):
                 self._runtime(parsed.path)
                 return
-            if parsed.path == "/session-manager":
-                self._redirect("/session-manager/")
-                return
-            if parsed.path.startswith("/session-manager/"):
-                relative = parsed.path.removeprefix("/session-manager/") or "index.html"
-                self._static(f"/tool/app/session-manager/{relative}")
+            if parsed.path == "/session-manager" or parsed.path.startswith("/session-manager/"):
+                self._redirect("/tool/")
                 return
             if parsed.path == "/api-docs":
                 self._redirect("/api-docs/")

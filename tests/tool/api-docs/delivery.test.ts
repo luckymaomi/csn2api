@@ -83,7 +83,9 @@ describe("API docs delivery", () => {
     expect(modules.length).toBeGreaterThanOrEqual(3);
     modules.forEach((name) => assertJavaScriptSyntax(`${root}/${name}`));
     const app = readFileSync(`${root}/app.mjs`, "utf8");
-    expect(app).toContain("setInterval(refreshSessionStatus, 3000)");
+    expect(app).not.toContain("setInterval(refreshSessionStatus");
+    expect(app).toContain("refreshSessionStatus");
+    expect(app).toContain("expiryArmed");
     expect(readFileSync(`${root}/ui-shell.mjs`, "utf8")).toContain("心跳未启动");
     expect(app).not.toContain("distributionFailures");
     expect(app).not.toContain("/__runtime__/credentials");

@@ -213,16 +213,34 @@ function currentKeepAliveCountdown(systemId) {
     };
 }
 
+const expiryArmed = new Map();
+let expirySyncQueued = false;
+
 function refreshKeepAliveCountdowns() {
     const systemId = activeSystemId();
     const status = state.sessions.get(systemId) || null;
+    const countdown = currentKeepAliveCountdown(systemId);
     renderSessionStatus({
         sessionState: elements.sessionState,
         sessionDetail: elements.sessionDetail,
         sessionIdentity: elements.sessionIdentity,
         keepAliveRing: document.getElementById("endpointKeepAliveRing"),
         keepAliveCountdown: document.getElementById("endpointKeepAliveCountdown"),
-    }, status, systemById(systemId)?.name || systemId, currentKeepAliveCountdown(systemId));
+    }, status, systemById(systemId)?.name || systemId, countdown);
+    if (!systemId || !state.backendAvailable) return;
+    if (countdown && countdown.remaining > 0.5) {
+        expiryArmed.set(systemId, true);
+    } else if (expiryArmed.get(systemId)) {
+        expiryArmed.set(systemId, false);
+        if (!expirySyncQueued) {
+            expirySyncQueued = true;
+            void refreshSessionStatus().finally(() => {
+                window.setTimeout(() => {
+                    expirySyncQueued = false;
+                }, 1200);
+            });
+        }
+    }
 }
 
 function applySessionStatuses(statuses, notifyExpiry = false) {
@@ -279,6 +297,8 @@ async function selectEndpoint(endpointId) {
     clearResponse(elements);
     const record = selectedRecord();
     elements.sendRequestButton?.classList.toggle("is-write", record?.endpoint.risk === "write");
+    if (state.backendAvailable) await refreshSessionStatus();
+    else updateRuntimeControls();
     await ensureDynamicOptions();
 }
 
@@ -311,7 +331,6 @@ async function detectBackend() {
     }
     updateRuntimeControls();
     await ensureDynamicOptions();
-    if (state.backendAvailable) window.setInterval(refreshSessionStatus, 3000);
 }
 
 async function refreshSessionStatus() {
@@ -319,9 +338,11 @@ async function refreshSessionStatus() {
         const health = await fetchJson("./api/health");
         state.backendAvailable = health.available === true;
         applySessionStatuses(health.sessions, true);
+        updateRuntimeControls();
     } catch (_error) {
         state.backendAvailable = false;
         applySessionStatuses(null);
+        updateRuntimeControls();
     }
 }
 
